@@ -1,0 +1,9 @@
+src-tauri/target/
+src-tauri/gen/
+*.pdf
+*.p7m
+*.jpg
+*.jpeg
+.env
+.fablize/
+CLAUDE.md

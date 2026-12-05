@@ -1,0 +1,12 @@
+# Wattglass: rende leggibili da tutti gli utenti i contatori di energia RAPL del processore
+# (/sys/class/powercap/*/energy_uj, di solito solo root). Senza, Wattglass stima i watt
+# della CPU dal carico invece di misurarli.
+#
+# Installazione:
+#   sudo cp 99-wattglass-rapl.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=powercap
+#
+# Nota: dal 2020 (CVE-2020-8694) i contatori sono root-only perché la loro precisione permette
+# attacchi a canale laterale tra processi. Su un PC personale a utente singolo il rischio è basso,
+# ma è una scelta consapevole: per tornare indietro basta cancellare il file e rifare il trigger.
+SUBSYSTEM=="powercap", ACTION=="add|change", RUN+="/bin/chmod -R a+r /sys/devices/virtual/powercap"

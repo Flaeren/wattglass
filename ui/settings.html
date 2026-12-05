@@ -1,0 +1,164 @@
+﻿<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wattglass – Impostazioni</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <div id="shell" class="glass">
+    <header class="bar" data-drag>
+      <h1 data-drag>Impostazioni</h1>
+      <span id="saved" class="saved" aria-live="polite"></span>
+      <button id="btn-close" class="icon-btn" title="Chiudi" aria-label="Chiudi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="scroll">
+      <!-- Prezzo -->
+      <section class="tile card">
+        <h2>Prezzo dell'energia</h2>
+        <p class="hint">Conta quanto ti costa un kWh in più: la quota consumi della bolletta, più accise e IVA. Le quote fisse le paghi anche a PC spento, quindi qui non entrano.</p>
+
+        <div class="row">
+          <label for="price">Prezzo unico</label>
+          <div class="field"><input id="price" type="number" step="0.001" min="0" class="num"><span>€/kWh</span></div>
+        </div>
+        <div id="bill-source" class="hint small"></div>
+
+        <div class="row two">
+          <button id="btn-bill" class="btn">Carica bolletta</button>
+          <span class="hint small">PDF, foto (anche più di una) o fattura elettronica XML/P7M</span>
+          <input id="bill-file" type="file" multiple hidden
+            accept="application/pdf,.pdf,image/*,.jpg,.jpeg,.png,.heic,.tif,.tiff,.xml,.p7m">
+        </div>
+
+        <div id="bill-result" class="bill" hidden>
+          <div class="bill-grid">
+            <label for="bill-energy">Quota consumi</label>
+            <div class="field"><input id="bill-energy" type="number" step="0.000001" min="0" class="num"><span>€/kWh</span></div>
+            <label for="bill-excise">Accise</label>
+            <div class="field"><input id="bill-excise" type="number" step="0.0001" min="0" class="num"><span>€/kWh</span></div>
+            <label for="bill-vat">IVA</label>
+            <div class="field"><input id="bill-vat" type="number" step="1" min="0" max="30" class="num"><span>%</span></div>
+            <label for="bill-total">Totale bolletta</label>
+            <div class="field"><input id="bill-total" type="number" step="0.01" min="0" class="num"><span>€</span></div>
+            <label for="bill-kwh">Energia fatturata</label>
+            <div class="field"><input id="bill-kwh" type="number" step="1" min="0" class="num"><span>kWh</span></div>
+          </div>
+          <div id="bill-price" class="bill-price num"></div>
+          <p id="bill-avg" class="hint small"></p>
+          <details id="bill-evidence-wrap"><summary>Da dove ho preso i numeri</summary><ul id="bill-evidence"></ul></details>
+          <div class="row end"><button id="btn-bill-apply" class="btn primary">Usa questo prezzo</button></div>
+        </div>
+        <div id="bill-error" class="error" hidden></div>
+
+        <div class="row toggle-row">
+          <span>Prezzi diversi per fascia (F1, F2, F3)</span>
+          <label class="switch"><input id="bands" type="checkbox"><i></i></label>
+        </div>
+        <div id="bands-box" class="bands" hidden>
+          <div class="field"><b>F1</b><input id="f1" type="number" step="0.001" min="0" class="num"><span>€/kWh</span></div>
+          <div class="field"><b>F2</b><input id="f2" type="number" step="0.001" min="0" class="num"><span>€/kWh</span></div>
+          <div class="field"><b>F3</b><input id="f3" type="number" step="0.001" min="0" class="num"><span>€/kWh</span></div>
+          <p class="hint small">F1 lun–ven 8–19 · F2 lun–ven 7–8 e 19–23, sabato 7–23 · F3 notte, domeniche e festivi.</p>
+        </div>
+      </section>
+
+      <!-- Modalità -->
+      <section class="tile card">
+        <h2>Modalità di misura</h2>
+        <div class="seg" role="tablist">
+          <button id="mode-est" role="tab">Stima</button>
+          <button id="mode-precise" role="tab">Presa smart</button>
+        </div>
+        <p id="mode-hint" class="hint"></p>
+        <div id="precise-box" hidden>
+          <div class="row">
+            <label for="shelly-host">Indirizzo della presa Shelly</label>
+            <div class="field wide"><input id="shelly-host" type="text" placeholder="192.168.1.50" spellcheck="false"></div>
+          </div>
+          <div class="row">
+            <button id="btn-test" class="btn">Prova la presa</button>
+            <span id="test-result" class="hint small"></span>
+          </div>
+          <div class="row toggle-row">
+            <span>La presa alimenta anche i monitor</span>
+            <label class="switch"><input id="shelly-mon" type="checkbox"><i></i></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Monitor -->
+      <section class="tile card">
+        <h2>Monitor collegati</h2>
+        <p class="hint">Stimati dalla misura dello schermo. Se conosci i watt reali (scheda tecnica, «consumo tipico»), scrivili qui.</p>
+        <div id="monitors" class="list"></div>
+      </section>
+
+      <!-- Componenti -->
+      <section class="tile card">
+        <h2>Componenti del PC</h2>
+        <div class="row">
+          <div><div class="label">Processore</div><div id="cpu-name" class="hint small"></div></div>
+        </div>
+        <div class="row toggle-row">
+          <span>Valori automatici dal modello</span>
+          <label class="switch"><input id="cpu-auto" type="checkbox"><i></i></label>
+        </div>
+        <div class="row two">
+          <div class="field"><b>Riposo</b><input id="cpu-idle" type="number" step="1" min="0" class="num"><span>W</span></div>
+          <div class="field"><b>Massimo</b><input id="cpu-max" type="number" step="1" min="0" class="num"><span>W</span></div>
+        </div>
+        <div class="row">
+          <div><div class="label">Scheda video</div><div id="gpu-name" class="hint small"></div></div>
+        </div>
+        <div id="gpu-fallback-row" class="row" hidden>
+          <label for="gpu-fallback">Watt stimati della scheda video</label>
+          <div class="field"><input id="gpu-fallback" type="number" step="1" min="0" class="num"><span>W</span></div>
+        </div>
+        <div class="row">
+          <label for="base-w">Scheda madre, RAM, dischi, ventole</label>
+          <div class="field"><input id="base-w" type="number" step="1" min="0" class="num"><span>W</span></div>
+        </div>
+        <div class="row">
+          <label for="psu">Rendimento dell'alimentatore</label>
+          <div class="field"><input id="psu" type="number" step="1" min="50" max="99" class="num"><span>%</span></div>
+        </div>
+      </section>
+
+      <!-- Storico -->
+      <section class="tile card">
+        <h2>Ultimi 14 giorni</h2>
+        <div id="history" class="history"></div>
+        <div class="row">
+          <label for="budget">Budget del mese</label>
+          <div class="field"><input id="budget" type="number" step="1" min="0" class="num" placeholder="nessuno"><span>€</span></div>
+        </div>
+        <div class="row two">
+          <button id="btn-export" class="btn">Esporta storico (CSV)</button>
+          <span id="export-result" class="hint small">Si apre in Excel o LibreOffice, finisce in Download</span>
+        </div>
+      </section>
+
+      <!-- Widget -->
+      <section class="tile card">
+        <h2>Widget</h2>
+        <div class="row toggle-row">
+          <span>Sempre sopra le altre finestre</span>
+          <label class="switch"><input id="on-top" type="checkbox"><i></i></label>
+        </div>
+        <div class="row toggle-row">
+          <span id="autostart-label">Avvia con Windows</span>
+          <label class="switch"><input id="autostart" type="checkbox"><i></i></label>
+        </div>
+        <div class="row end"><button id="btn-quit" class="btn danger">Chiudi Wattglass</button></div>
+      </section>
+    </div>
+  </div>
+  <script src="settings.js"></script>
+</body>
+</html>

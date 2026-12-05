@@ -1,0 +1,151 @@
+/* Wattglass — vetro in stile iOS sopra il blur di Windows */
+:root {
+  --font: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", "Inter", "Cantarell", "Ubuntu", "Noto Sans", system-ui, sans-serif;
+  --radius: 26px;
+  --radius-tile: 18px;
+
+  --tint: rgba(16, 18, 26, 0.46);
+  --glass-top: rgba(255, 255, 255, 0.16);
+  --glass-bottom: rgba(255, 255, 255, 0.04);
+  --rim: rgba(255, 255, 255, 0.22);
+  --rim-strong: rgba(255, 255, 255, 0.5);
+  --tile: rgba(255, 255, 255, 0.08);
+  --tile-rim: rgba(255, 255, 255, 0.13);
+
+  --text: rgba(255, 255, 255, 0.96);
+  --text-2: rgba(232, 238, 255, 0.66);
+  --text-3: rgba(232, 238, 255, 0.44);
+
+  --cpu: #64d2ff;
+  --gpu: #30d158;
+  --mon: #ffd60a;
+  --rest: #bf5af2;
+  --accent: #64d2ff;
+  --warn: #ff9f0a;
+  --danger: #ff453a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--font);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+.glass {
+  --glass-fill:
+    radial-gradient(120% 60% at 15% -10%, rgba(255, 255, 255, 0.20), transparent 60%),
+    radial-gradient(80% 50% at 110% 115%, rgba(100, 210, 255, 0.10), transparent 70%),
+    linear-gradient(170deg, var(--glass-top), var(--glass-bottom)),
+    linear-gradient(var(--tint), var(--tint));
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius);
+  background: var(--glass-fill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px var(--rim);
+  overflow: hidden;
+}
+
+/* bordo "liquido": più luminoso in alto a sinistra, sfuma verso il basso */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(145deg, var(--rim-strong), rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0.02) 70%, rgba(255, 255, 255, 0.22));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Vetro su sfondo del desktop: immagine sfocata sotto, tinta e riflessi sopra.
+   L'opacità della tinta segue la luminosità dello sfondo (widget.js) e cambia piano. */
+@property --tint-a {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+.glass.fake {
+  --tint: rgba(16, 18, 26, var(--tint-a));
+  background: none;
+  transition: --tint-a 1.2s ease;
+}
+.glass.fake::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-fill);
+  pointer-events: none;
+}
+.glass .bd {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background-repeat: no-repeat;
+  filter: saturate(1.45);
+  pointer-events: none;
+}
+.glass.fake .bd { display: block; }
+/* Senza sfondo (o widget sopra le finestre): niente trasparenza finta, vetro scuro pieno. */
+.glass.solid { --tint: rgba(20, 22, 30, 0.92); }
+
+.tile {
+  border-radius: var(--radius-tile);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px var(--tile-rim);
+}
+
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+  transition: background 160ms ease, color 160ms ease;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+.icon-btn svg { width: 15px; height: 15px; }
+
+.pill {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+  white-space: nowrap;
+}
+.pill .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--text-3); }
+.pill.precise .dot { background: var(--gpu); }
+.pill.offline { color: var(--warn); }
+.pill.offline .dot { background: var(--warn); }

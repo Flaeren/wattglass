@@ -1,0 +1,221 @@
+/* Altezze e raggio del pannellino: devono combaciare con PERF_H, PERF_GAP, PERF_RADIUS in main.rs */
+:root { --perf-h: 128px; --gap: 10px; --mem: #ff7aa2; }
+body { padding: 0; }
+
+.perf {
+  --radius: 22px;
+  height: var(--perf-h);
+  margin-bottom: var(--gap);
+  padding: 12px 18px 11px;
+  display: flex;
+  flex-direction: column;
+}
+.perf .head { height: 24px; flex: none; }
+.perf .bolt { fill: none; stroke: var(--accent); }
+.meters {
+  margin-top: 6px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  column-gap: 16px;
+}
+.meter { min-width: 0; display: flex; flex-direction: column; }
+.m-label { height: 15px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.m-val { margin-top: 2px; height: 24px; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.02em; }
+.m-bar {
+  margin-top: 7px;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+.m-bar i { display: block; height: 100%; width: 0; border-radius: 3px; }
+.m-sub {
+  margin-top: 7px;
+  height: 15px;
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* GPU calda: percentuale e temperatura arancioni, poi rosse (soglie in widget.js). */
+.meter .warm { color: var(--warn); }
+.meter .danger { color: var(--danger); }
+
+#card {
+  width: 100vw;
+  height: calc(100vh - var(--perf-h) - var(--gap));
+  padding: 16px 18px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  letter-spacing: 0.01em;
+}
+.bolt { width: 15px; height: 15px; fill: var(--accent); }
+.actions { display: flex; align-items: center; gap: 8px; }
+
+.hero { margin-top: 8px; }
+.watts {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 58px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.18);
+}
+.watts .unit {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.rate {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rate .band {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--text);
+}
+
+.spark { position: relative; margin-top: 10px; height: 52px; }
+.spark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+.tiles {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat { padding: 11px 13px 11px; min-width: 0; }
+.stat-label { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.stat-value {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.stat-value small {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.stat-eur { margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--text); opacity: 0.88; white-space: nowrap; }
+
+.outlook { margin-top: 10px; padding: 9px 13px; }
+.o-row { display: flex; justify-content: space-between; gap: 10px; height: 19px; line-height: 19px; font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
+.o-row > span:last-child { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.stat-eur.over { color: var(--warn); opacity: 1; }
+
+.split { margin-top: 14px; }
+.bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  width: 25%;
+  border-radius: 2px;
+}
+.legend {
+  list-style: none;
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  row-gap: 6px;
+  column-gap: 16px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.legend li { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.legend b { flex: none; width: 8px; height: 8px; border-radius: 4px; }
+.legend li > span:last-child { margin-left: auto; color: var(--text); font-weight: 600; }
+#mon-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; font-weight: 400; margin: 0; }
+
+/* La memoria si può cliccare: apre il ventaglio con i programmi che la usano. */
+button.meter { appearance: none; border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+button.meter > span { display: block; }
+button.meter .m-label { display: flex; align-items: center; gap: 4px; }
+.m-label svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+button.meter:hover .m-label, button.meter[aria-expanded="true"] .m-label { color: var(--mem); }
+button.meter[aria-expanded="true"] svg { transform: rotate(180deg); }
+button.meter:focus-visible { outline: 2px solid var(--mem); outline-offset: 3px; }
+
+/* L'elenco della memoria copre la scheda dei consumi. Le righe scendono una volta sola, una dopo
+   l'altra; poi cambiano solo i numeri (niente animazioni continue, vedi widget.js). */
+.fan { position: absolute; inset: 0; z-index: 2; border-radius: inherit; background: #10131c; cursor: pointer; }
+.fan-head { display: flex; justify-content: space-between; align-items: center; height: 46px; padding: 4px 18px 0; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.fan-head > span:last-child { color: var(--text); }
+.fan ol { list-style: none; }
+.fan li {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: calc(60px + var(--i) * 50px);
+  height: 40px;
+  padding: 6px 12px 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.06));
+  box-shadow: inset 0 0 0 1px var(--tile-rim);
+  animation: unfold 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+  animation-delay: calc(var(--i) * 28ms);
+}
+@keyframes unfold { from { opacity: 0; transform: translateY(-10px); } }
+.fan .f-line { display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 17px; white-space: nowrap; }
+.fan .f-name { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.fan .f-count { font-size: 11px; color: var(--text-3); }
+.fan .f-size { margin-left: auto; font-weight: 600; }
+.fan .f-bar { display: block; margin-top: 6px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.fan .f-bar i { display: block; height: 100%; background: var(--mem); }
+.fan li.dim .f-name { font-weight: 400; color: var(--text-2); }
+.fan li.dim .f-bar i { background: var(--text-3); }
+/* La X per chiudere il programma; lo spazio resta anche dove non c'è, così le misure sono in colonna. */
+.fan li { padding-right: 38px; }
+.fan .f-x {
+  position: absolute; right: 10px; top: 11px; height: 18px; min-width: 18px;
+  display: grid; place-items: center; border: 0; border-radius: 9px; padding: 0;
+  font: inherit; font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  color: #fff; background: var(--danger);
+}
+.fan .f-x svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.fan .f-x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.fan .f-x:disabled { cursor: default; }
+.fan li.armed { padding-right: 166px; }
+.fan li.armed .f-count, .fan li.armed .f-size { display: none; }
+.fan li.armed .f-x { top: 8px; height: 24px; border-radius: 12px; padding: 0 9px; }
+@media (prefers-reduced-motion: reduce) { .fan li { animation: none; } }
