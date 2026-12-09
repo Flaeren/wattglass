@@ -23,8 +23,8 @@ fn read_trim(p: &Path) -> Option<String> {
 
 // ---------------------------------------------------------------- CPU
 
-/// (tempo occupato, tempo totale) in tick, da una riga `cpu ...` di /proc/stat.
-fn parse_stat(text: &str) -> Option<(u64, u64)> {
+/// (tempo occupato, tempo totale) in tick, da una riga `cpu ...` di /proc/stat. Serve anche a cpu.rs.
+pub fn parse_stat(text: &str) -> Option<(u64, u64)> {
     let line = text.lines().next()?;
     if !line.starts_with("cpu") {
         return None;

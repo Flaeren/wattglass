@@ -2,6 +2,7 @@
 
 mod backdrop;
 mod close;
+mod cpu;
 mod config;
 mod engine;
 mod history;
@@ -74,6 +75,12 @@ fn get_spark(s: S) -> Vec<(i64, f32)> {
 #[tauri::command]
 async fn memory_breakdown() -> Option<memory::Breakdown> {
     tauri::async_runtime::spawn_blocking(memory::read).await.ok().flatten()
+}
+
+/// Come `memory_breakdown`, per la CPU. La prima chiamata aspetta mezzo secondo per avere due letture.
+#[tauri::command]
+async fn cpu_breakdown() -> Option<cpu::Breakdown> {
+    tauri::async_runtime::spawn_blocking(cpu::read).await.ok().flatten()
 }
 
 /// La X dell'elenco: senza `force` chiede al programma di chiudersi, con `force` lo termina.
@@ -407,6 +414,7 @@ fn main() {
             get_backdrop,
             get_spark,
             memory_breakdown,
+            cpu_breakdown,
             close_program,
             get_config,
             get_hw,

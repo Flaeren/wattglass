@@ -4,6 +4,12 @@ All notable changes to Wattglass are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
+### Added
+
+- Click *CPU* in the widget: the programs using the processor right now, in percent of all cores, as in Task Manager. Same list as the memory one, with the cross to close them on Windows.
+
 ## [0.2.1] - 2026-12-05
 
 First update delivered automatically. No changes in the widget.

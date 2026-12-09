@@ -22,6 +22,9 @@ pub struct Process {
     pub parent: u32,
     pub name: String,
     pub bytes: u64,
+    /// Tempo di CPU usato dall'avvio, nell'unità del sistema (Windows 100 ns, Linux tick):
+    /// conta solo la differenza fra due letture, vedi cpu.rs.
+    pub cpu: u64,
 }
 
 #[derive(Serialize, Debug)]
@@ -79,16 +82,25 @@ fn display_name(exe: &str) -> String {
     chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default()
 }
 
-pub fn group(processes: &[Process], used: u64, total: u64) -> Breakdown {
+/// Somma `value` per riga dell'elenco (nome, somma, processi), dal più pesante. Serve anche a cpu.rs.
+pub fn sum_by_row(processes: &[Process], value: impl Fn(&Process) -> u64) -> Vec<(String, u64, usize)> {
     let by_pid: HashMap<u32, &Process> = processes.iter().map(|p| (p.pid, p)).collect();
     let mut sums: HashMap<String, (u64, usize)> = HashMap::new();
     for p in processes {
         let entry = sums.entry(display_name(&owner(p, &by_pid).name)).or_default();
-        entry.0 += p.bytes;
+        entry.0 += value(p);
         entry.1 += 1;
     }
-    let mut apps: Vec<App> = sums.into_iter().map(|(name, (bytes, count))| App { name, bytes, count, closable: false }).collect();
-    apps.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.name.cmp(&b.name)));
+    let mut rows: Vec<(String, u64, usize)> = sums.into_iter().map(|(name, (v, n))| (name, v, n)).collect();
+    rows.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    rows
+}
+
+pub fn group(processes: &[Process], used: u64, total: u64) -> Breakdown {
+    let mut apps: Vec<App> = sum_by_row(processes, |p| p.bytes)
+        .into_iter()
+        .map(|(name, bytes, count)| App { name, bytes, count, closable: false })
+        .collect();
     let rest = apps.split_off(apps.len().min(TOP));
     let others = rest.iter().map(|a| a.bytes).sum::<u64>();
     let listed = apps.iter().map(|a| a.bytes).sum::<u64>() + others;
@@ -164,7 +176,13 @@ pub fn processes() -> Option<Vec<Process>> {
             };
             // PID 0 è il processo inattivo, senza nome
             if e.pid != 0 {
-                out.push(Process { pid: e.pid as u32, parent: e.parent as u32, name, bytes: e.private_working_set.max(0) as u64 });
+                out.push(Process {
+                    pid: e.pid as u32,
+                    parent: e.parent as u32,
+                    name,
+                    bytes: e.private_working_set.max(0) as u64,
+                    cpu: (e.user_time.max(0) + e.kernel_time.max(0)) as u64,
+                });
             }
             if e.next == 0 {
                 return Some(out);
@@ -180,7 +198,15 @@ fn parse_status(pid: u32, text: &str) -> Option<Process> {
     let field = |key: &str| text.lines().find_map(|l| l.strip_prefix(key)).map(str::trim);
     // i thread del nucleo non hanno RssAnon
     let kb: u64 = field("RssAnon:")?.split_whitespace().next()?.parse().ok()?;
-    Some(Process { pid, parent: field("PPid:")?.parse().ok()?, name: field("Name:")?.to_string(), bytes: kb * 1024 })
+    Some(Process { pid, parent: field("PPid:")?.parse().ok()?, name: field("Name:")?.to_string(), bytes: kb * 1024, cpu: 0 })
+}
+
+/// utime + stime da /proc/PID/stat, in tick. Il nome sta fra parentesi e può contenerne altre.
+#[cfg(target_os = "linux")]
+fn parse_stat(text: &str) -> Option<u64> {
+    let after = &text[text.rfind(')')? + 1..];
+    let mut fields = after.split_whitespace().skip(11);
+    Some(fields.next()?.parse::<u64>().ok()? + fields.next()?.parse::<u64>().ok()?)
 }
 
 #[cfg(target_os = "linux")]
@@ -190,7 +216,9 @@ pub fn processes() -> Option<Vec<Process>> {
         dir.flatten()
             .filter_map(|d| {
                 let pid: u32 = d.file_name().to_str()?.parse().ok()?;
-                parse_status(pid, &std::fs::read_to_string(d.path().join("status")).ok()?)
+                let mut p = parse_status(pid, &std::fs::read_to_string(d.path().join("status")).ok()?)?;
+                p.cpu = std::fs::read_to_string(d.path().join("stat")).ok().and_then(|t| parse_stat(&t)).unwrap_or(0);
+                Some(p)
             })
             .collect(),
     )
@@ -201,7 +229,7 @@ mod tests {
     use super::*;
 
     fn p(pid: u32, parent: u32, name: &str, bytes: u64) -> Process {
-        Process { pid, parent, name: name.into(), bytes }
+        Process { pid, parent, name: name.into(), bytes, cpu: 0 }
     }
 
     #[test]
@@ -255,5 +283,13 @@ mod tests {
         let p = parse_status(42, text).unwrap();
         assert_eq!((p.pid, p.parent, p.name.as_str(), p.bytes), (42, 7, "brave", 600 * 1024));
         assert!(parse_status(2, "Name:\tkthreadd\nPPid:\t0\n").is_none());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn reads_a_proc_stat_line_with_spaces_and_brackets_in_the_name() {
+        let text = "42 (Web (Content) x) S 7 42 42 0 -1 4194560 100 0 0 0 1234 56 0 0 20 0 1 0 100 0 0";
+        assert_eq!(parse_stat(text), Some(1290));
+        assert_eq!(parse_stat("42 (corto) S 7"), None);
     }
 }

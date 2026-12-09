@@ -1,6 +1,6 @@
 [package]
 name = "wattglass"
-version = "0.2.1"
+version = "0.3.0"
 description = "Widget desktop con il consumo elettrico del PC in tempo reale"
 edition = "2021"
 license = "MIT"

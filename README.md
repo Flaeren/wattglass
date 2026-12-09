@@ -82,7 +82,7 @@ The AppImage is built on Ubuntu 22.04. The widget has been tried on Linux Mint, 
 | Today and month | kWh and euros; share of your monthly budget, if you set one |
 | Outlook | End-of-month projection, peak day, energy used with the screens off |
 | Performance | Processor load and clock, graphics card load and temperature, memory |
-| Memory | Click *Memoria*: the programs using the most of it. On Windows with a cross to close them |
+| Memory and CPU | Click *Memoria* or *CPU*: the programs using the most of it. On Windows with a cross to close them |
 | History | Last 14 days in the settings, CSV export |
 
 **Closing a program.** The cross asks for confirmation, then sends the normal close request, so the program can let you save. If it stays open, *Forza chiusura?* (force close) appears: forcing it loses unsaved work. System programs have no cross.
@@ -115,7 +115,7 @@ Without accessories the typical error is 20–30%. For a measured number you nee
 |---|---|
 | ✅ Windows and Linux | 🔜 English interface |
 | ✅ Price taken from the bill | 🔜 Code signing, so Windows stops warning |
-| ✅ Memory list and closing programs | 🔜 Trying the AppImage on Linux Mint |
+| ✅ Memory and CPU lists, closing programs | 🔜 Trying the AppImage on Linux Mint |
 | ✅ Projection, budget, CSV export |  |
 | ✅ Automatic updates |  |
 
@@ -145,6 +145,7 @@ src-tauri/
     ocr/          scanned and photographed bills
     backdrop/     the glass: the blurred wallpaper
     memory.rs     who is using the memory
+    cpu.rs        who is using the processor
     close.rs      what may be closed, and how
     shelly.rs     smart plug
     updater.rs    automatic updates

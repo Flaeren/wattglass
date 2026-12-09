@@ -17,12 +17,12 @@
       </div>
     </header>
     <div class="meters" data-drag>
-    <div id="m-cpu" class="meter" data-drag>
-      <div class="m-label" data-drag>CPU</div>
-      <div id="cpu-pct" class="m-val num" data-drag>–</div>
-      <div class="m-bar" data-drag><i id="cpu-bar" style="background:var(--cpu)"></i></div>
-      <div id="cpu-sub" class="m-sub num" data-drag>&nbsp;</div>
-    </div>
+    <button id="m-cpu" class="meter" type="button" aria-expanded="false" aria-controls="fan" title="Chi usa la CPU">
+      <span class="m-label">CPU<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></span>
+      <span id="cpu-pct" class="m-val num">–</span>
+      <span class="m-bar"><i id="cpu-bar" style="background:var(--cpu)"></i></span>
+      <span id="cpu-sub" class="m-sub num">&nbsp;</span>
+    </button>
     <div id="m-gpu" class="meter" data-drag>
       <div class="m-label" data-drag>GPU</div>
       <div id="gpu-pct" class="m-val num" data-drag>–</div>
@@ -102,7 +102,7 @@
     </section>
 
     <div id="fan" class="fan" hidden>
-      <div class="fan-head"><span>Chi usa la memoria</span><span id="fan-total" class="num"></span></div>
+      <div class="fan-head"><span id="fan-title">Chi usa la memoria</span><span id="fan-total" class="num"></span></div>
       <ol id="fan-list" class="num"></ol>
     </div>
   </main>

@@ -151,7 +151,7 @@ mod tests {
     use super::*;
 
     fn p(pid: u32, name: &str) -> Process {
-        Process { pid, parent: 0, name: name.into(), bytes: 1 }
+        Process { pid, parent: 0, name: name.into(), bytes: 1, cpu: 0 }
     }
 
     #[test]

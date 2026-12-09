@@ -167,16 +167,18 @@ body { padding: 0; }
 .legend li > span:last-child { margin-left: auto; color: var(--text); font-weight: 600; }
 #mon-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; font-weight: 400; margin: 0; }
 
-/* La memoria si può cliccare: apre il ventaglio con i programmi che la usano. */
+/* CPU e memoria si possono cliccare: aprono il ventaglio con i programmi che le usano. */
 button.meter { appearance: none; border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
 button.meter > span { display: block; }
 button.meter .m-label { display: flex; align-items: center; gap: 4px; }
 .m-label svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-button.meter:hover .m-label, button.meter[aria-expanded="true"] .m-label { color: var(--mem); }
+#m-mem { --pick: var(--mem); }
+#m-cpu { --pick: var(--cpu); }
+button.meter:hover .m-label, button.meter[aria-expanded="true"] .m-label { color: var(--pick); }
 button.meter[aria-expanded="true"] svg { transform: rotate(180deg); }
-button.meter:focus-visible { outline: 2px solid var(--mem); outline-offset: 3px; }
+button.meter:focus-visible { outline: 2px solid var(--pick); outline-offset: 3px; }
 
-/* L'elenco della memoria copre la scheda dei consumi. Le righe scendono una volta sola, una dopo
+/* L'elenco (della memoria o della CPU) copre la scheda dei consumi. Le righe scendono una volta sola, una dopo
    l'altra; poi cambiano solo i numeri (niente animazioni continue, vedi widget.js). */
 .fan { position: absolute; inset: 0; z-index: 2; border-radius: inherit; background: #10131c; cursor: pointer; }
 .fan-head { display: flex; justify-content: space-between; align-items: center; height: 46px; padding: 4px 18px 0; font-size: 13px; font-weight: 600; color: var(--text-2); }
@@ -202,6 +204,7 @@ button.meter:focus-visible { outline: 2px solid var(--mem); outline-offset: 3px;
 .fan .f-size { margin-left: auto; font-weight: 600; }
 .fan .f-bar { display: block; margin-top: 6px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .fan .f-bar i { display: block; height: 100%; background: var(--mem); }
+.fan.cpu .f-bar i { background: var(--cpu); }
 .fan li.dim .f-name { font-weight: 400; color: var(--text-2); }
 .fan li.dim .f-bar i { background: var(--text-3); }
 /* La X per chiudere il programma; lo spazio resta anche dove non c'è, così le misure sono in colonna. */

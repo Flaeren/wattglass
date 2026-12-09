@@ -148,17 +148,36 @@ function renderPerf(s) {
   }
 }
 
-// --- il ventaglio della memoria: chi la usa. I processi si leggono solo finché è aperto.
+// --- il ventaglio: chi usa la memoria o la CPU. I processi si leggono solo finché è aperto.
 const FAN_EVERY_MS = 2000;
 const fan = $("fan");
 let fanTimer = 0;
+let fanKind = "mem"; // "mem" o "cpu"
+let fanGen = 0; // cresce a ogni apertura e chiusura: una lettura di prima non riparte
 
 const size = (b) => (b >= 1073741824 ? `${nf(1).format(b / 1073741824)} GB` : `${f0.format(b / 1048576)} MB`);
+const share = (p) => (p >= 10 ? `${f0.format(p)}%` : p >= 0.05 ? `${nf(1).format(p)}%` : "<0,1%");
+
+// Le due letture hanno la stessa forma: righe dei programmi, «altri», «sistema», il totale in uso.
+// La memoria è in byte, la CPU in percentuale di tutti i core.
+const FAN = {
+  mem: {
+    title: "Chi usa la memoria", command: "memory_breakdown", button: "m-mem",
+    value: (a) => a.bytes, text: size,
+    total: (m) => `${nf(1).format(m.used / 1073741824)} di ${f0.format(m.total / 1073741824)} GB`,
+  },
+  cpu: {
+    title: "Chi usa la CPU", command: "cpu_breakdown", button: "m-cpu",
+    value: (a) => a.pct, text: share,
+    total: (m) => `${f0.format(m.used)}% in uso`,
+  },
+};
 
 function fanRows(m) {
-  const rows = m.apps.map((a) => ({ name: a.name, count: a.count, bytes: a.bytes, closable: a.closable }));
-  if (m.others_count) rows.push({ name: m.others_count === 1 ? "Un altro programma" : `Altri ${m.others_count} programmi`, bytes: m.others, dim: true });
-  rows.push({ name: "Sistema e driver", bytes: m.system, dim: true });
+  const k = FAN[fanKind];
+  const rows = m.apps.map((a) => ({ name: a.name, count: a.count, value: k.value(a), closable: a.closable }));
+  if (m.others_count) rows.push({ name: m.others_count === 1 ? "Un altro programma" : `Altri ${m.others_count} programmi`, value: m.others, dim: true });
+  rows.push({ name: "Sistema e driver", value: m.system, dim: true });
   return rows;
 }
 
@@ -184,10 +203,10 @@ function drawFan(m) {
     paintX(li, "");
     li.querySelector(".f-name").textContent = r.name;
     li.querySelector(".f-count").textContent = r.count > 1 ? `×${r.count}` : "";
-    li.querySelector(".f-size").textContent = size(r.bytes);
-    li.querySelector("i").style.width = `${Math.min(100, (r.bytes / (m.used || 1)) * 100).toFixed(1)}%`;
+    li.querySelector(".f-size").textContent = FAN[fanKind].text(r.value);
+    li.querySelector("i").style.width = `${Math.min(100, (r.value / (m.used || 1)) * 100).toFixed(1)}%`;
   });
-  $("fan-total").textContent = `${nf(1).format(m.used / 1073741824)} di ${f0.format(m.total / 1073741824)} GB`;
+  $("fan-total").textContent = FAN[fanKind].total(m);
 }
 
 // La X: primo clic «Chiudi?», secondo clic richiesta di chiusura; se resta aperto, «Forza chiusura?».
@@ -242,27 +261,38 @@ async function pressX(li) {
 }
 
 async function readFan(redraw) {
+  const gen = fanGen;
   try {
-    const m = await invoke("memory_breakdown");
+    const m = await invoke(FAN[fanKind].command);
     const held = armed || (redraw !== true && $("fan-list").matches(":hover"));
+    // la lettura può arrivare dopo che l'elenco è stato chiuso o è passato all'altro
+    if (gen !== fanGen) return;
     if (m && !fan.hidden && !($("fan-list").children.length && held)) drawFan(m);
   } catch (_) { /* resta l'ultima lettura */ }
-  if (!fan.hidden) fanTimer = setTimeout(readFan, FAN_EVERY_MS);
+  if (!fan.hidden && gen === fanGen) fanTimer = setTimeout(readFan, FAN_EVERY_MS);
 }
 
-function toggleFan(open) {
+// `kind` apre quell'elenco (o passa a quello dall'altro); senza, chiude.
+function toggleFan(kind) {
   clearTimeout(fanTimer);
   disarm();
+  fanGen++;
+  const open = !!kind;
+  if (open) fanKind = kind;
   fan.hidden = !open;
-  $("m-mem").setAttribute("aria-expanded", String(open));
+  fan.classList.toggle("cpu", fanKind === "cpu");
+  for (const [k, f] of Object.entries(FAN)) $(f.button).setAttribute("aria-expanded", String(open && k === fanKind));
+  $("fan-title").textContent = FAN[fanKind].title;
   $("fan-list").textContent = "";
   $("fan-total").textContent = "";
   if (open) readFan();
 }
 
-$("m-mem").addEventListener("click", () => toggleFan(fan.hidden));
-fan.addEventListener("click", () => toggleFan(false));
-addEventListener("keydown", (e) => { if (e.key === "Escape" && !fan.hidden) toggleFan(false); });
+for (const k of Object.keys(FAN)) {
+  $(FAN[k].button).addEventListener("click", () => toggleFan(!fan.hidden && fanKind === k ? null : k));
+}
+fan.addEventListener("click", () => toggleFan(null));
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !fan.hidden) toggleFan(null); });
 
 function render(s) {
   setWatts(s.total_w);

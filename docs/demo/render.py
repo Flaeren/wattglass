@@ -42,6 +42,9 @@ SPARK.append([299, 212])
 MEM = dict(used=int(14.6 * GB), total=32 * GB, others=int(2.1 * GB), others_count=84, system=int(3.2 * GB), apps=[
     {"name": n, "bytes": int(b * GB), "count": c, "closable": True} for n, b, c in
     [("Browser", 3.8, 24), ("Editor", 2.2, 9), ("Gioco", 1.6, 1), ("Chat", 0.8, 6), ("Musica", 0.5, 4), ("Posta", 0.4, 3)]])
+CPU = dict(used=34, others=1.9, others_count=17, system=3.4, apps=[
+    {"name": n, "pct": v, "count": c, "closable": True} for n, v, c in
+    [("Gioco", 17.2, 1), ("Browser", 6.1, 24), ("Editor", 2.4, 9), ("Chat", 1.5, 6), ("Musica", 0.9, 4), ("Posta", 0.6, 3)]])
 
 
 def main():
@@ -51,7 +54,7 @@ def main():
     blurred = sharp.filter(ImageFilter.GaussianBlur(34))
     backdrop = dict(url=data_url(blurred), x=-PAD * SCALE, y=-PAD * SCALE, w=cw, h=ch)
     mock = f"""
-      const data = {json.dumps(dict(get_backdrop=dict(backdrop=backdrop, x=0, y=0, on_top=False), get_spark=SPARK, get_snapshot=SNAP, memory_breakdown=MEM))};
+      const data = {json.dumps(dict(get_backdrop=dict(backdrop=backdrop, x=0, y=0, on_top=False), get_spark=SPARK, get_snapshot=SNAP, memory_breakdown=MEM, cpu_breakdown=CPU))};
       window.__TAURI__ = {{ core: {{ invoke: async (c) => c === 'close_program' ? 'running' : data[c] }}, event: {{ listen: async () => () => {{}} }} }};
     """
     with sync_playwright() as p:
