@@ -1,6 +1,6 @@
 [package]
 name = "wattglass"
-version = "0.3.0"
+version = "0.4.0"
 description = "Widget desktop con il consumo elettrico del PC in tempo reale"
 edition = "2021"
 license = "MIT"
@@ -20,6 +20,7 @@ regex = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp", "webp"] }
 base64 = "0.22"
 tauri-plugin-updater = "2"
+sys-locale = "0.3"
 
 [target.'cfg(windows)'.dependencies]
 wmi = "0.18"

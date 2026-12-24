@@ -123,17 +123,26 @@ impl History {
             .map(|(k, d)| (k.clone(), d.wh))
     }
 
-    /// CSV per Excel in italiano: separatore `;`, virgola decimale, kWh ed euro.
+    /// CSV per Excel, nel formato della lingua: in italiano separatore `;` e virgola decimale,
+    /// in inglese `,` e punto.
     pub fn to_csv(&self) -> String {
-        let f = |v: f64, dec: usize| format!("{v:.dec$}").replace('.', ",");
-        let mut out = String::from(
-            "data;kWh;euro;cpu_kWh;gpu_kWh;monitor_kWh;resto_kWh;schermi_spenti_kWh;F1_kWh;F2_kWh;F3_kWh;ore;ore_con_presa
-",
-        );
+        self.csv(crate::lang::en())
+    }
+
+    fn csv(&self, english: bool) -> String {
+        let f = |v: f64, dec: usize| {
+            let s = format!("{v:.dec$}");
+            if english { s } else { s.replace('.', ",") }
+        };
+        let sep = if english { "," } else { ";" };
+        let header = if english {
+            "date;kWh;euro;cpu_kWh;gpu_kWh;monitor_kWh;other_kWh;screens_off_kWh;F1_kWh;F2_kWh;F3_kWh;hours;hours_with_plug"
+        } else {
+            "data;kWh;euro;cpu_kWh;gpu_kWh;monitor_kWh;resto_kWh;schermi_spenti_kWh;F1_kWh;F2_kWh;F3_kWh;ore;ore_con_presa"
+        };
+        let mut out = header.replace(';', sep) + "\n";
         for (k, d) in &self.days {
-            out.push_str(&format!(
-                "{k};{};{};{};{};{};{};{};{};{};{};{};{}
-",
+            let cells = [
                 f(d.wh / 1000.0, 3),
                 f(d.cost, 2),
                 f(d.cpu_wh / 1000.0, 3),
@@ -146,7 +155,8 @@ impl History {
                 f(d.wh_f3 / 1000.0, 3),
                 f(d.seconds / 3600.0, 2),
                 f(d.precise_seconds / 3600.0, 2),
-            ));
+            ];
+            out.push_str(&format!("{k}{sep}{}\n", cells.join(sep)));
         }
         out
     }

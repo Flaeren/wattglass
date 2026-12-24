@@ -3,12 +3,12 @@ const T = window.__TAURI__;
 const invoke = T.core.invoke;
 const listen = T.event.listen;
 const $ = (id) => document.getElementById(id);
-const nf = (d) => new Intl.NumberFormat("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // Linux: niente Acrylic di Windows, la finestra ha un fondo scuro suo (vedi settings.css)
 if (/Linux/.test(navigator.userAgent)) {
   document.documentElement.dataset.os = "linux";
   $("autostart-label").textContent = "Avvia all'accesso";
+  $("autostart-label").dataset.en = "Start at login";
 }
 
 let cfg = null;
@@ -23,7 +23,7 @@ document.addEventListener("mousedown", (e) => {
 $("btn-close").addEventListener("click", () => invoke("close_window"));
 $("btn-quit").addEventListener("click", () => invoke("quit"));
 
-function flashSaved(text = "Salvato") {
+function flashSaved(text = L("Salvato", "Saved")) {
   const el = $("saved");
   el.textContent = text;
   el.classList.add("on");
@@ -58,6 +58,7 @@ function collect() {
   c.month_budget_eur = Number.isFinite(bud) && bud > 0 ? bud : null;
   c.always_on_top = $("on-top").checked;
   c.autostart = $("autostart").checked;
+  c.language = $("language").value;
   const ov = {};
   document.querySelectorAll("[data-mon]").forEach((inp) => {
     const v = parseFloat(inp.value);
@@ -76,10 +77,12 @@ async function save(now = false) {
   const run = async () => {
     try {
       cfg = await invoke("save_config", { cfg: collect() });
+      // lingua cambiata: la finestra riparte con quella nuova
+      if ((await invoke("get_lang")) !== LANG) return location.reload();
       fillDerived();
       flashSaved();
     } catch (err) {
-      flashSaved("Errore: " + err);
+      flashSaved(L("Errore: ", "Error: ") + err);
     }
   };
   if (now) await run();
@@ -102,6 +105,7 @@ function fill() {
   $("on-top").checked = cfg.always_on_top;
   $("budget").value = cfg.month_budget_eur ?? "";
   $("autostart").checked = cfg.autostart;
+  $("language").value = cfg.language;
   fillDerived();
 }
 
@@ -109,24 +113,33 @@ function fillDerived() {
   $("bands-box").hidden = !$("bands").checked;
   $("price").disabled = $("bands").checked;
   const b = cfg.tariff.bill;
-  const when = b ? `Dalla bolletta caricata il ${b.loaded_at}${b.period ? " (periodo " + b.period + ")" : ""}` : "";
+  const when = b
+    ? L(`Dalla bolletta caricata il ${b.loaded_at}${b.period ? " (periodo " + b.period + ")" : ""}`,
+        `From the bill loaded on ${b.loaded_at}${b.period ? " (period " + b.period + ")" : ""}`)
+    : "";
   $("bill-source").textContent = !b
-    ? "Prezzo indicativo: carica una bolletta per avere il tuo."
+    ? L("Prezzo indicativo: carica una bolletta per avere il tuo.", "Indicative price: load a bill to get yours.")
     : b.energy_price > 0
-      ? `${when}: quota consumi ${nf(4).format(b.energy_price)} + accise ${nf(4).format(b.excise)} €/kWh, più IVA ${nf(0).format(b.vat_pct)}%.`
-      : `${when}: ${nf(2).format(b.total_eur)} € ÷ ${nf(0).format(b.kwh)} kWh, quote fisse comprese.`;
+      ? L(`${when}: quota consumi ${nf(4).format(b.energy_price)} + accise ${nf(4).format(b.excise)} €/kWh, più IVA ${nf(0).format(b.vat_pct)}%.`,
+          `${when}: energy ${nf(4).format(b.energy_price)} + excise ${nf(4).format(b.excise)} €/kWh, plus ${nf(0).format(b.vat_pct)}% VAT.`)
+      : L(`${when}: ${eur(b.total_eur)} ÷ ${nf(0).format(b.kwh)} kWh, quote fisse comprese.`,
+          `${when}: ${eur(b.total_eur)} ÷ ${nf(0).format(b.kwh)} kWh, fixed charges included.`);
 
   const precise = cfg.precise_enabled;
   $("mode-est").classList.toggle("on", !precise);
   $("mode-precise").classList.toggle("on", precise);
   $("precise-box").hidden = !precise;
   $("mode-hint").textContent = precise
-    ? "I watt arrivano dalla presa. Se la presa non risponde, il widget torna alla stima finché non la ritrova."
-    : "Calcolo approssimato: CPU dal carico, scheda video NVIDIA misurata, monitor dalla misura dello schermo, il resto fisso. Errore tipico ±20–30%.";
+    ? L("I watt arrivano dalla presa. Se la presa non risponde, il widget torna alla stima finché non la ritrova.",
+        "The watts come from the plug. If it does not answer, the widget goes back to the estimate until it finds it again.")
+    : L("Calcolo approssimato: CPU dal carico, scheda video NVIDIA misurata, monitor dalla misura dello schermo, il resto fisso. Errore tipico ±20–30%.",
+        "Approximation: CPU from load, NVIDIA card measured, monitors from screen size, the rest fixed. Typical error ±20–30%.");
 
   if (hw) {
     $("cpu-name").textContent = hw.cpu_name;
-    $("gpu-name").textContent = hw.gpu_measured ? `${hw.gpu_name} · watt letti dal driver` : `${hw.gpu_name} · nessuna lettura diretta, uso il valore sotto`;
+    $("gpu-name").textContent = hw.gpu_measured
+      ? `${hw.gpu_name} · ${L("watt letti dal driver", "watts read from the driver")}`
+      : `${hw.gpu_name} · ${L("nessuna lettura diretta, uso il valore sotto", "no direct reading, using the value below")}`;
     $("gpu-fallback-row").hidden = hw.gpu_measured;
     const auto = $("cpu-auto").checked;
     $("cpu-idle").disabled = $("cpu-max").disabled = auto;
@@ -144,7 +157,7 @@ function renderMonitors(list) {
   box.dataset.key = key;
   box.innerHTML = "";
   if (!list.length) {
-    box.innerHTML = `<p class="hint">Nessun monitor rilevato.</p>`;
+    box.innerHTML = `<p class="hint">${L("Nessun monitor rilevato.", "No monitor detected.")}</p>`;
     return;
   }
   for (const m of list) {
@@ -157,7 +170,7 @@ function renderMonitors(list) {
     name.textContent = m.name;
     const meta = document.createElement("div");
     meta.className = "mon-meta";
-    meta.textContent = `${nf(0).format(m.diagonal_in)}″ circa · stima ${nf(0).format(m.estimated_w)} W`;
+    meta.textContent = `${nf(0).format(m.diagonal_in)}″ ${L("circa · stima", "approx. · estimate")} ${nf(0).format(m.estimated_w)} W`;
     left.append(name, meta);
     const field = document.createElement("div");
     field.className = "field";
@@ -183,7 +196,7 @@ async function renderHistory() {
   const box = $("history");
   box.innerHTML = "";
   if (!days.length) {
-    box.innerHTML = `<p class="empty">Ancora nessun dato: torna domani.</p>`;
+    box.innerHTML = `<p class="empty">${L("Ancora nessun dato: torna domani.", "No data yet: come back tomorrow.")}</p>`;
     return;
   }
   const max = Math.max(...days.map(([, d]) => d.wh), 1);
@@ -192,7 +205,7 @@ async function renderHistory() {
     const col = document.createElement("div");
     col.className = "day" + (k === todayKey ? " today" : "");
     const kwh = d.wh / 1000;
-    col.title = `${k.split("-").reverse().join("/")}: ${nf(2).format(kwh)} kWh · ${nf(2).format(d.cost)} €`;
+    col.title = `${k.split("-").reverse().join("/")}: ${nf(2).format(kwh)} kWh · ${eur(d.cost)}`;
     const bar = document.createElement("div");
     bar.className = "col";
     bar.style.height = Math.max(2, (d.wh / max) * 82) + "px";
@@ -218,7 +231,7 @@ $("bill-file").addEventListener("change", async (e) => {
   const errors = [];
   try {
     for (const [i, file] of files.entries()) {
-      $("btn-bill").textContent = files.length > 1 ? `Lettura ${i + 1} di ${files.length}…` : "Lettura in corso…";
+      $("btn-bill").textContent = files.length > 1 ? L(`Lettura ${i + 1} di ${files.length}…`, `Reading ${i + 1} of ${files.length}…`) : L("Lettura in corso…", "Reading…");
       try {
         const r = await invoke("parse_bill", new Uint8Array(await file.arrayBuffer()));
         for (const k of BILL_FIELDS) if (merged[k] == null && r[k] != null) merged[k] = r[k];
@@ -235,10 +248,12 @@ $("bill-file").addEventListener("change", async (e) => {
     }
     showBill(merged);
     const missing = merged.energy_price == null
-      ? "Non trovo la riga «Quota consumi» (€/kWh): scrivila a mano, oppure aggiungi la foto della pagina con lo «Scontrino dell'energia»."
-      : merged.total_eur == null || merged.kwh == null ? "Non ho trovato tutti i numeri: completa a mano i campi vuoti." : "";
+      ? L("Non trovo la riga «Quota consumi» (€/kWh): scrivila a mano, oppure aggiungi la foto della pagina con lo «Scontrino dell'energia».",
+          "I cannot find the “Quota consumi” line (€/kWh): type it by hand, or add a photo of the page with the “Scontrino dell'energia”.")
+      : merged.total_eur == null || merged.kwh == null ? L("Non ho trovato tutti i numeri: completa a mano i campi vuoti.", "Some figures are missing: fill in the empty fields by hand.") : "";
     const noTax = merged.energy_price != null && (merged.excise == null || merged.vat_pct == null)
-      ? "Accise o IVA non trovate: di solito stanno nella pagina «Dettaglio fiscale». Aggiungila, o scrivile a mano."
+      ? L("Accise o IVA non trovate: di solito stanno nella pagina «Dettaglio fiscale». Aggiungila, o scrivile a mano.",
+          "Excise or VAT not found: they are usually on the “Dettaglio fiscale” page. Add it, or type them by hand.")
       : "";
     const msg = [missing, noTax, ...errors].filter(Boolean).join("\n");
     $("bill-error").textContent = msg;
@@ -249,7 +264,7 @@ $("bill-file").addEventListener("change", async (e) => {
     $("bill-error").hidden = false;
   } finally {
     $("btn-bill").disabled = false;
-    $("btn-bill").textContent = "Carica bolletta";
+    $("btn-bill").textContent = L("Carica bolletta", "Load bill");
   }
 });
 
@@ -267,7 +282,7 @@ function showBill(r) {
   setNum("bill-kwh", r.kwh, 0);
   const ev = $("bill-evidence");
   ev.innerHTML = "";
-  for (const s of [...(r.sources || []).map((x) => "Letto da " + x), ...(r.evidence || [])]) {
+  for (const s of [...(r.sources || []).map((x) => L("Letto da ", "Read from ") + x), ...(r.evidence || [])]) {
     const li = document.createElement("li");
     li.textContent = s;
     ev.append(li);
@@ -284,12 +299,13 @@ function updateBillPrice() {
   const avg = b.total > 0 && b.kwh > 0 ? b.total / b.kwh : null;
   const marginal = b.energy > 0 ? (b.energy + b.excise) * (1 + b.vat / 100) : null;
   $("bill-price").textContent = marginal != null
-    ? `Un kWh in più ti costa ${nf(4).format(marginal)} €`
-    : avg != null ? `${nf(4).format(avg)} €/kWh di media, quote fisse comprese` : "";
-  const fixed = billFixed != null ? ` (${nf(2).format(billFixed)} € più IVA)` : "";
+    ? L(`Un kWh in più ti costa ${nf(4).format(marginal)} €`, `One more kWh costs you €${nf(4).format(marginal)}`)
+    : avg != null ? L(`${nf(4).format(avg)} €/kWh di media, quote fisse comprese`, `${nf(4).format(avg)} €/kWh on average, fixed charges included`) : "";
+  const fixed = billFixed != null ? ` (${eur(billFixed)} ${L("più IVA", "plus VAT")})` : "";
   $("bill-avg").textContent = marginal != null && avg != null
-    ? `Totale diviso i kWh fa ${nf(4).format(avg)} €/kWh: la differenza sono le quote fisse${fixed}, che non dipendono da quanto consumi.`
-    : marginal == null && avg != null ? "Senza la quota consumi uso la media: sovrastima il costo del PC." : "";
+    ? L(`Totale diviso i kWh fa ${nf(4).format(avg)} €/kWh: la differenza sono le quote fisse${fixed}, che non dipendono da quanto consumi.`,
+        `Total divided by kWh is ${nf(4).format(avg)} €/kWh: the difference is the fixed charges${fixed}, which do not depend on how much you use.`)
+    : marginal == null && avg != null ? L("Senza la quota consumi uso la media: sovrastima il costo del PC.", "Without the energy charge I use the average: it overstates the cost of the PC.") : "";
   $("btn-bill-apply").disabled = !(b.total > 0 && b.kwh > 0);
 }
 for (const id of ["bill-energy", "bill-excise", "bill-vat", "bill-total", "bill-kwh"]) $(id).addEventListener("input", updateBillPrice);
@@ -307,7 +323,7 @@ $("btn-bill-apply").addEventListener("click", async () => {
     fill();
     $("bill-result").hidden = true;
     $("bill-error").hidden = true;
-    flashSaved("Prezzo aggiornato");
+    flashSaved(L("Prezzo aggiornato", "Price updated"));
   } catch (err) {
     $("bill-error").textContent = String(err);
     $("bill-error").hidden = false;
@@ -319,7 +335,7 @@ $("mode-est").addEventListener("click", () => { cfg.precise_enabled = false; fil
 $("mode-precise").addEventListener("click", () => { cfg.precise_enabled = true; fillDerived(); save(true); });
 $("btn-test").addEventListener("click", async () => {
   const out = $("test-result");
-  out.textContent = "Provo…";
+  out.textContent = L("Provo…", "Testing…");
   try {
     out.textContent = await invoke("test_shelly", { host: $("shelly-host").value });
     out.style.color = "var(--gpu)";
@@ -333,9 +349,9 @@ $("btn-export").addEventListener("click", async () => {
   const out = $("export-result");
   try {
     const [path, n] = await invoke("export_history", { path: "" });
-    out.textContent = `${n} giorni salvati in ${path}`;
+    out.textContent = L(`${n} giorni salvati in ${path}`, `${n} days saved to ${path}`);
   } catch (err) {
-    out.textContent = "Non riesco a salvare: " + err;
+    out.textContent = L("Non riesco a salvare: ", "Cannot save: ") + err;
   }
 });
 
@@ -350,11 +366,34 @@ $("cpu-auto").addEventListener("change", () => {
     cfg.cpu_max_w = hw.cpu_auto_max;
   }
 });
-for (const id of ["bands", "shelly-mon", "cpu-auto", "on-top", "autostart"]) {
+for (const id of ["bands", "shelly-mon", "cpu-auto", "on-top", "autostart", "language"]) {
   $(id).addEventListener("change", () => { fillDerived(); save(true); });
 }
 
+// --- aggiornamenti
+function renderUpdate(u) {
+  if (!u) return;
+  $("up-version").textContent = `Wattglass ${u.current}`;
+  const when = u.checked_at ? new Date(u.checked_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "";
+  $("up-status").textContent = {
+    idle: L("Il primo controllo parte poco dopo l'avvio.", "The first check runs shortly after start."),
+    checking: L("Controllo…", "Checking…"),
+    latest: L(`È l'ultima versione (controllato alle ${when}).`, `This is the latest version (checked at ${when}).`),
+    installing: L(`Scarico e installo la ${u.version}: il widget riparte da solo.`, `Downloading and installing ${u.version}: the widget restarts by itself.`),
+    manual: L(`C'è la ${u.version}. Questa copia non si aggiorna da sola: scaricala e sostituiscila.`, `${u.version} is out. This copy does not update itself: download it and replace this one.`),
+    failed: L(`Non riuscito alle ${when}: ${u.error}`, `Failed at ${when}: ${u.error}`),
+    off: L("Compilazione di sviluppo: nessun controllo.", "Development build: no checks."),
+  }[u.state] || "";
+  $("btn-download").hidden = !(u.state === "manual" || (u.state === "failed" && u.version));
+  $("btn-check").disabled = u.state === "checking" || u.state === "installing";
+}
+$("btn-check").addEventListener("click", () => invoke("check_updates"));
+$("btn-download").addEventListener("click", () => invoke("open_releases"));
+
 (async () => {
+  applyLang(await invoke("get_lang"));
+  await listen("update-status", (e) => renderUpdate(e.payload));
+  renderUpdate(await invoke("get_update_status"));
   [cfg, hw] = await Promise.all([invoke("get_config"), invoke("get_hw")]);
   fill();
   const snap = await invoke("get_snapshot");

@@ -4,9 +4,7 @@ const invoke = T.core.invoke;
 const listen = T.event.listen;
 
 const $ = (id) => document.getElementById(id);
-const nf = (d) => new Intl.NumberFormat("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
-const f0 = nf(0), f2 = nf(2);
-const eur = (v) => f2.format(v) + " €";
+const f0 = { format: (v) => nf(0).format(v) }, f2 = { format: (v) => nf(2).format(v) };
 const kwh = (v) => (v < 1 ? nf(3) : v < 10 ? nf(2) : v < 100 ? nf(1) : nf(0)).format(v);
 
 const SPARK_MAX = 300;
@@ -79,7 +77,7 @@ function adaptTint() {
 }
 
 function monthName(ts) {
-  const m = new Date(ts).toLocaleDateString("it-IT", { month: "long" });
+  const m = new Date(ts).toLocaleDateString(locale(), { month: "long" });
   return m.charAt(0).toUpperCase() + m.slice(1);
 }
 
@@ -156,28 +154,28 @@ let fanKind = "mem"; // "mem" o "cpu"
 let fanGen = 0; // cresce a ogni apertura e chiusura: una lettura di prima non riparte
 
 const size = (b) => (b >= 1073741824 ? `${nf(1).format(b / 1073741824)} GB` : `${f0.format(b / 1048576)} MB`);
-const share = (p) => (p >= 10 ? `${f0.format(p)}%` : p >= 0.05 ? `${nf(1).format(p)}%` : "<0,1%");
+const share = (p) => (p >= 10 ? `${f0.format(p)}%` : p >= 0.05 ? `${nf(1).format(p)}%` : `<${nf(1).format(0.1)}%`);
 
 // Le due letture hanno la stessa forma: righe dei programmi, «altri», «sistema», il totale in uso.
 // La memoria è in byte, la CPU in percentuale di tutti i core.
 const FAN = {
   mem: {
-    title: "Chi usa la memoria", command: "memory_breakdown", button: "m-mem",
+    title: () => L("Chi usa la memoria", "Memory use"), command: "memory_breakdown", button: "m-mem",
     value: (a) => a.bytes, text: size,
-    total: (m) => `${nf(1).format(m.used / 1073741824)} di ${f0.format(m.total / 1073741824)} GB`,
+    total: (m) => `${nf(1).format(m.used / 1073741824)} ${L("di", "of")} ${f0.format(m.total / 1073741824)} GB`,
   },
   cpu: {
-    title: "Chi usa la CPU", command: "cpu_breakdown", button: "m-cpu",
+    title: () => L("Chi usa la CPU", "CPU use"), command: "cpu_breakdown", button: "m-cpu",
     value: (a) => a.pct, text: share,
-    total: (m) => `${f0.format(m.used)}% in uso`,
+    total: (m) => `${f0.format(m.used)}% ${L("in uso", "in use")}`,
   },
 };
 
 function fanRows(m) {
   const k = FAN[fanKind];
   const rows = m.apps.map((a) => ({ name: a.name, count: a.count, value: k.value(a), closable: a.closable }));
-  if (m.others_count) rows.push({ name: m.others_count === 1 ? "Un altro programma" : `Altri ${m.others_count} programmi`, value: m.others, dim: true });
-  rows.push({ name: "Sistema e driver", value: m.system, dim: true });
+  if (m.others_count) rows.push({ name: m.others_count === 1 ? L("Un altro programma", "One other program") : L(`Altri ${m.others_count} programmi`, `${m.others_count} other programs`), value: m.others, dim: true });
+  rows.push({ name: L("Sistema e driver", "System and drivers"), value: m.system, dim: true });
   return rows;
 }
 
@@ -213,7 +211,9 @@ function drawFan(m) {
 // Mentre una riga è in ballo, o il puntatore è sull'elenco, le righe non si riordinano: la X non
 // deve cambiare programma sotto il mouse.
 const X_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg>';
-const X_TEXT = { ask: "Chiudi?", busy: "…", force: "Forza chiusura?", denied: "Non si lascia chiudere" };
+const xText = (step) => ({
+  ask: L("Chiudi?", "Close?"), busy: "…", force: L("Forza chiusura?", "Force close?"), denied: L("Non si lascia chiudere", "Won't close"),
+})[step];
 const X_WAIT = { ask: 4000, force: 8000, denied: 3000 };
 let armed = null; // { li, step }
 let armedTimer = 0;
@@ -222,8 +222,8 @@ function paintX(li, step) {
   const b = li.querySelector(".f-x");
   li.classList.toggle("armed", !!step);
   b.disabled = step === "busy" || step === "denied";
-  b.setAttribute("aria-label", step ? X_TEXT[step] : `Chiudi ${li.dataset.name}`);
-  if (step) b.textContent = X_TEXT[step];
+  b.setAttribute("aria-label", step ? xText(step) : `${L("Chiudi", "Close")} ${li.dataset.name}`);
+  if (step) b.textContent = xText(step);
   else b.innerHTML = X_ICON;
 }
 
@@ -282,7 +282,7 @@ function toggleFan(kind) {
   fan.hidden = !open;
   fan.classList.toggle("cpu", fanKind === "cpu");
   for (const [k, f] of Object.entries(FAN)) $(f.button).setAttribute("aria-expanded", String(open && k === fanKind));
-  $("fan-title").textContent = FAN[fanKind].title;
+  $("fan-title").textContent = FAN[fanKind].title();
   $("fan-list").textContent = "";
   $("fan-total").textContent = "";
   if (open) readFan();
@@ -299,8 +299,8 @@ function render(s) {
   renderPerf(s);
 
   const band = s.band ? `<span class="band">${s.band}</span>` : "";
-  const src = s.band ? "" : s.price_from_bill ? " · da bolletta" : "";
-  $("rate").innerHTML = `≈ ${eur(s.cost_per_hour)} l'ora · ${f2.format(s.price_now)} €/kWh${src}${band}`;
+  const src = s.band ? "" : s.price_from_bill ? L(" · da bolletta", " · from bill") : "";
+  $("rate").innerHTML = `≈ ${eur(s.cost_per_hour)} ${L("l'ora", "an hour")} · ${f2.format(s.price_now)} €/kWh${src}${band}`;
 
   $("today-kwh").textContent = kwh(s.today_kwh);
   $("today-eur").textContent = eur(s.today_eur);
@@ -312,13 +312,13 @@ function render(s) {
   const me = $("month-eur");
   if (s.budget_pct != null) {
     me.textContent = `${eur(s.month_eur)} · ${f0.format(s.budget_pct)}%`;
-    me.title = `${f0.format(s.budget_pct)}% del budget mensile`;
+    me.title = `${f0.format(s.budget_pct)}% ${L("del budget mensile", "of the monthly budget")}`;
     me.classList.toggle("over", s.budget_pct >= 100);
   } else {
     me.classList.remove("over");
   }
   setText("o-proj", s.month_proj_kwh != null
-    ? `≈ ${kwh(s.month_proj_kwh)} kWh · ${eur(s.month_proj_eur)}` : "serve un giorno intero");
+    ? `≈ ${kwh(s.month_proj_kwh)} kWh · ${eur(s.month_proj_eur)}` : L("serve un giorno intero", "needs a full day"));
   setText("o-peak", s.month_peak_day
     ? `${s.month_peak_day.slice(8)}/${s.month_peak_day.slice(5, 7)} · ${kwh(s.month_peak_kwh)} kWh` : "–");
   setText("o-off", `${f0.format(s.today_unattended_wh || 0)} Wh`);
@@ -330,20 +330,21 @@ function render(s) {
     $("w-" + k).textContent = f0.format(v) + " W";
   }
   const n = s.monitors.length;
-  $("mon-name").textContent = n === 1 ? "Monitor" : `${n} monitor`;
-  $("mon-name").title = s.displays_on ? s.monitors.map((m) => m.name).join(", ") : "Schermi spenti";
+  $("mon-name").textContent = n === 1 ? "Monitor" : `${n} ${L("monitor", "monitors")}`;
+  $("mon-name").title = s.displays_on ? s.monitors.map((m) => m.name).join(", ") : L("Schermi spenti", "Screens off");
 
   const mode = $("mode");
   mode.classList.toggle("precise", s.mode === "precise");
   mode.classList.toggle("offline", s.mode === "precise_offline");
   mode.classList.toggle("precise", s.mode === "precise" || s.mode === "battery");
   $("mode-label").textContent =
-    s.mode === "precise" ? "Presa" : s.mode === "battery" ? "Batteria" : s.mode === "precise_offline" ? "Presa assente" : "Stima";
+    s.mode === "precise" ? L("Presa", "Plug") : s.mode === "battery" ? L("Batteria", "Battery")
+    : s.mode === "precise_offline" ? L("Presa assente", "No plug") : L("Stima", "Estimate");
   mode.title =
-    s.mode === "precise" ? "Misura reale dalla presa smart"
-    : s.mode === "battery" ? "Misura reale: i watt che la batteria sta erogando a tutto il portatile"
-    : s.mode === "precise_offline" ? `Presa non raggiungibile (${s.shelly_error || ""}): intanto conto con la stima`
-    : `Stima: CPU dal carico, GPU ${s.gpu_measured ? "misurata" : "stimata"}, monitor dalla diagonale`;
+    s.mode === "precise" ? L("Misura reale dalla presa smart", "Real reading from the smart plug")
+    : s.mode === "battery" ? L("Misura reale: i watt che la batteria sta erogando a tutto il portatile", "Real reading: the watts the battery is giving the whole laptop")
+    : s.mode === "precise_offline" ? L(`Presa non raggiungibile (${s.shelly_error || ""}): intanto conto con la stima`, `Plug unreachable (${s.shelly_error || ""}): counting with the estimate meanwhile`)
+    : L(`Stima: CPU dal carico, GPU ${s.gpu_measured ? "misurata" : "stimata"}, monitor dalla diagonale`, `Estimate: CPU from load, GPU ${s.gpu_measured ? "measured" : "estimated"}, monitors from their size`);
 
   if (!shown) {
     shown = true;
@@ -351,7 +352,24 @@ function render(s) {
   }
 }
 
+// --- aggiornamenti: un avviso solo quando c'è una versione nuova
+function renderUpdate(u) {
+  const b = $("update");
+  const show = !!u && !!u.version && (u.state === "manual" || u.state === "installing");
+  b.hidden = !show;
+  if (!show) return;
+  b.textContent = u.state === "installing" ? L("Aggiorno…", "Updating…") : `↑ ${u.version}`;
+  b.title = u.state === "installing"
+    ? L(`Installo Wattglass ${u.version}`, `Installing Wattglass ${u.version}`)
+    : L(`Wattglass ${u.version} è disponibile: clicca per scaricarla`, `Wattglass ${u.version} is available: click to download it`);
+  b.disabled = u.state === "installing";
+}
+$("update").addEventListener("click", () => invoke("open_releases"));
+
 (async () => {
+  applyLang(await invoke("get_lang"));
+  await listen("update-status", (e) => renderUpdate(e.payload));
+  renderUpdate(await invoke("get_update_status"));
   try {
     const b = await invoke("get_backdrop");
     backdrop = b.backdrop;
@@ -361,7 +379,12 @@ function render(s) {
   } catch (_) { /* resta il vetro scuro pieno */ }
   await listen("backdrop", (e) => { backdrop = e.payload; applyBackdrop(); });
   await listen("widget-pos", (e) => { pos = e.payload; applyBackdrop(); });
-  await listen("config", (e) => { onTop = !!e.payload.always_on_top; applyBackdrop(); });
+  await listen("config", async (e) => {
+    onTop = !!e.payload.always_on_top;
+    applyBackdrop();
+    // lingua cambiata: la finestra riparte con quella nuova
+    if ((await invoke("get_lang")) !== LANG) location.reload();
+  });
   try {
     spark = (await invoke("get_spark")) || [];
   } catch (_) { spark = []; }

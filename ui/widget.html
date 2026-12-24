@@ -13,11 +13,11 @@
     <header class="head" data-drag>
       <div class="title" data-drag>
         <svg class="bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-        <span data-drag>Prestazioni</span>
+        <span data-drag data-en="Performance">Prestazioni</span>
       </div>
     </header>
     <div class="meters" data-drag>
-    <button id="m-cpu" class="meter" type="button" aria-expanded="false" aria-controls="fan" title="Chi usa la CPU">
+    <button id="m-cpu" class="meter" type="button" aria-expanded="false" aria-controls="fan" title="Chi usa la CPU" data-en-title="What is using the CPU">
       <span class="m-label">CPU<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></span>
       <span id="cpu-pct" class="m-val num">–</span>
       <span class="m-bar"><i id="cpu-bar" style="background:var(--cpu)"></i></span>
@@ -29,8 +29,8 @@
       <div class="m-bar" data-drag><i id="gpu-bar" style="background:var(--gpu)"></i></div>
       <div id="gpu-sub" class="m-sub num" data-drag>&nbsp;</div>
     </div>
-    <button id="m-mem" class="meter" type="button" aria-expanded="false" aria-controls="fan" title="Chi usa la memoria">
-      <span class="m-label">Memoria<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></span>
+    <button id="m-mem" class="meter" type="button" aria-expanded="false" aria-controls="fan" title="Chi usa la memoria" data-en-title="What is using the memory">
+      <span class="m-label"><span data-en="Memory">Memoria</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></span>
       <span id="mem-pct" class="m-val num">–</span>
       <span class="m-bar"><i id="mem-bar" style="background:var(--mem)"></i></span>
       <span id="mem-sub" class="m-sub num">&nbsp;</span>
@@ -42,11 +42,12 @@
     <header class="head" data-drag>
       <div class="title" data-drag>
         <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 5 13.6h6l-1.2 8.4L18 10.4h-6.1L13.2 2Z"/></svg>
-        <span data-drag>Consumo PC</span>
+        <span data-drag data-en="PC power">Consumo PC</span>
       </div>
       <div class="actions">
-        <span id="mode" class="pill"><span class="dot"></span><span id="mode-label">Stima</span></span>
-        <button id="btn-settings" class="icon-btn" title="Impostazioni" aria-label="Impostazioni">
+        <button id="update" class="pill update" type="button" hidden></button>
+        <span id="mode" class="pill"><span class="dot"></span><span id="mode-label" data-en="Estimate">Stima</span></span>
+        <button id="btn-settings" class="icon-btn" title="Impostazioni" data-en-title="Settings" aria-label="Impostazioni" data-en-label="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
         </button>
       </div>
@@ -57,7 +58,7 @@
       <div id="rate" class="rate num" data-drag>&nbsp;</div>
     </section>
 
-    <div class="spark" data-drag title="Andamento degli ultimi 5 minuti">
+    <div class="spark" data-drag title="Andamento degli ultimi 5 minuti" data-en-title="Last 5 minutes">
       <svg id="spark" viewBox="0 0 284 52" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1">
@@ -72,21 +73,21 @@
 
     <section class="tiles" data-drag>
       <div class="tile stat" data-drag>
-        <div class="stat-label" data-drag>Oggi</div>
+        <div class="stat-label" data-drag data-en="Today">Oggi</div>
         <div class="stat-value num" data-drag><span id="today-kwh">–</span><small>kWh</small></div>
         <div id="today-eur" class="stat-eur num" data-drag>–</div>
       </div>
       <div class="tile stat" data-drag>
-        <div id="month-label" class="stat-label" data-drag>Questo mese</div>
+        <div id="month-label" class="stat-label" data-drag data-en="This month">Questo mese</div>
         <div class="stat-value num" data-drag><span id="month-kwh">–</span><small>kWh</small></div>
         <div id="month-eur" class="stat-eur num" data-drag>–</div>
       </div>
     </section>
 
     <section class="tile outlook" data-drag>
-      <div class="o-row" data-drag><span data-drag>A fine mese</span><span id="o-proj" class="num" data-drag>–</span></div>
-      <div class="o-row" data-drag><span data-drag>Giorno di punta</span><span id="o-peak" class="num" data-drag>–</span></div>
-      <div class="o-row" data-drag title="PC acceso senza nessuno davanti"><span data-drag>Schermi spenti, oggi</span><span id="o-off" class="num" data-drag>–</span></div>
+      <div class="o-row" data-drag><span data-drag data-en="By month end">A fine mese</span><span id="o-proj" class="num" data-drag>–</span></div>
+      <div class="o-row" data-drag><span data-drag data-en="Peak day">Giorno di punta</span><span id="o-peak" class="num" data-drag>–</span></div>
+      <div class="o-row" data-drag title="PC acceso senza nessuno davanti" data-en-title="PC on with nobody in front of it"><span data-drag data-en="Screens off, today">Schermi spenti, oggi</span><span id="o-off" class="num" data-drag>–</span></div>
     </section>
 
     <section class="split" data-drag>
@@ -96,16 +97,17 @@
       <ul class="legend num" data-drag>
         <li data-drag><b style="background:var(--cpu)"></b>CPU<span id="w-cpu">–</span></li>
         <li data-drag><b style="background:var(--gpu)"></b>GPU<span id="w-gpu">–</span></li>
-        <li data-drag><b style="background:var(--mon)"></b><span id="mon-name">Monitor</span><span id="w-mon">–</span></li>
-        <li data-drag><b style="background:var(--rest)"></b>Resto<span id="w-rest">–</span></li>
+        <li data-drag><b style="background:var(--mon)"></b><span id="mon-name" data-en="Monitor">Monitor</span><span id="w-mon">–</span></li>
+        <li data-drag><b style="background:var(--rest)"></b><span data-en="Other" class="l-name">Resto</span><span id="w-rest">–</span></li>
       </ul>
     </section>
 
     <div id="fan" class="fan" hidden>
-      <div class="fan-head"><span id="fan-title">Chi usa la memoria</span><span id="fan-total" class="num"></span></div>
+      <div class="fan-head"><span id="fan-title" data-en="Memory use">Chi usa la memoria</span><span id="fan-total" class="num"></span></div>
       <ol id="fan-list" class="num"></ol>
     </div>
   </main>
+  <script src="i18n.js"></script>
   <script src="widget.js"></script>
 </body>
 </html>

@@ -69,6 +69,11 @@ pub fn round_window(w: &WebviewWindow) {
     }
 }
 
+/// Apre una pagina nel browser dell'utente.
+pub fn open_url(url: &str) -> Result<(), String> {
+    std::process::Command::new("explorer").arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 pub fn set_autostart(on: bool) -> Result<(), String> {
     use winreg::{enums::HKEY_CURRENT_USER, RegKey};
     let (key, _) = RegKey::predef(HKEY_CURRENT_USER)

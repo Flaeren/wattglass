@@ -37,7 +37,7 @@ fn user_program(image: &str, windows: &str) -> bool {
 pub fn allowed(row: &str, members: &[&Process]) -> bool {
     // le finestre web rimaste senza padrone non si sa di chi siano
     !members.is_empty()
-        && row != memory::ORPHAN_WEB_VIEWS
+        && row != memory::orphan_web_views()
         && members.iter().all(|p| p.pid != std::process::id() && !protected_name(&p.name) && os::is_users(p.pid))
 }
 
@@ -173,7 +173,7 @@ mod tests {
         assert!(!allowed("Qualcosa", &[&me]));
         assert!(!allowed("Qualcosa", &[]));
         let any = p(4, "qualcosa.exe");
-        assert!(!allowed(memory::ORPHAN_WEB_VIEWS, &[&any]));
+        assert!(!allowed(memory::orphan_web_views(), &[&any]));
         assert!(!allowed("Qualcosa", &[&any]), "il PID 4 è il nucleo");
     }
 

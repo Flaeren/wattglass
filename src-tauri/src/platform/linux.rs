@@ -34,6 +34,21 @@ pub fn downloads_dir() -> Result<PathBuf, String> {
     Ok(dir)
 }
 
+/// Apre una pagina nel browser dell'utente.
+pub fn open_url(url: &str) -> Result<(), String> {
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(url);
+    // dentro un AppImage le librerie dell'AppImage non devono finire nel browser
+    if std::env::var_os("APPIMAGE").is_some() {
+        for v in ["LD_LIBRARY_PATH", "GTK_PATH", "GIO_MODULE_DIR"] {
+            cmd.env_remove(v);
+        }
+    }
+    let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 /// Su Linux la finestra delle impostazioni non ha effetti di sistema: ci pensa il CSS
 /// (fondo scuro pieno, vedi settings.css).
 pub fn acrylic_window(_w: &WebviewWindow) {}

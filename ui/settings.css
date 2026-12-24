@@ -176,3 +176,8 @@
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
+.up-actions { display: flex; gap: 8px; flex: none; }
+.up-actions .btn[hidden] { display: none; }
+.field select { border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.field select option { background: #1b1e28; }
+.btn { white-space: nowrap; flex: none; }

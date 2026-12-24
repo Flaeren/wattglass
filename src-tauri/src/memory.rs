@@ -14,7 +14,9 @@ use std::collections::HashMap;
 pub const TOP: usize = 6;
 
 /// La riga delle finestre web di cui non si sa più chi le ha aperte.
-pub const ORPHAN_WEB_VIEWS: &str = "Finestre web (Edge)";
+pub fn orphan_web_views() -> &'static str {
+    crate::lang::tr("Finestre web (Edge)", "Web views (Edge)")
+}
 
 #[derive(Clone, Debug)]
 pub struct Process {
@@ -71,8 +73,8 @@ fn owner<'a>(p: &'a Process, by_pid: &HashMap<u32, &'a Process>) -> &'a Process 
 fn display_name(exe: &str) -> String {
     let stem = if exe.to_ascii_lowercase().ends_with(".exe") { &exe[..exe.len() - 4] } else { exe };
     match stem.to_ascii_lowercase().as_str() {
-        "msedgewebview2" => return ORPHAN_WEB_VIEWS.into(),
-        "memory compression" => return "Compressa da Windows".into(),
+        "msedgewebview2" => return orphan_web_views().into(),
+        "memory compression" => return crate::lang::tr("Compressa da Windows", "Compressed by Windows").into(),
         "whatsapp.root" => return "WhatsApp".into(),
         "olk" => return "Outlook".into(),
         "msedge" => return "Edge".into(),

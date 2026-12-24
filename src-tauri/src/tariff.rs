@@ -165,7 +165,7 @@ pub fn parse_bill_text(raw: &str) -> BillParse {
                     let tv = Regex::new(r"(?i)anone\s+di\s+abbonamento[^0-9€]{0,80}?(?:televisione[^0-9€]{0,60}?)?€?\s*(\d{1,3},\d{2})").unwrap();
                     if let Some(f) = tv.captures(&text).and_then(|t| parse_it_number(&t[1])).filter(|f| *f < v) {
                         v -= f;
-                        out.evidence.push(format!("canone TV tolto dal totale: {f:.2} €"));
+                        out.evidence.push(crate::lang::trf!("canone TV tolto dal totale: {f:.2} €", "TV licence fee removed from the total: {f:.2} €"));
                     }
                 }
                 out.total_eur = Some((v * 100.0).round() / 100.0);
@@ -206,7 +206,7 @@ pub fn parse_bill_text(raw: &str) -> BillParse {
         }
         if found >= 2 && sum >= 1.0 {
             out.kwh = Some(sum);
-            out.evidence.push(format!("somma fasce F1+F2+F3 = {sum} kWh"));
+            out.evidence.push(crate::lang::trf!("somma fasce F1+F2+F3 = {sum} kWh", "sum of time bands F1+F2+F3 = {sum} kWh"));
         }
     }
 
@@ -342,7 +342,7 @@ fn marginal_parts(text: &str, out: &mut BillParse) {
         let p = (t - f * (1.0 + vat / 100.0)) / k;
         if (0.03..1.5).contains(&p) {
             out.marginal = Some((p * 10000.0).round() / 10000.0);
-            out.evidence.push(format!("senza il prezzo per kWh: totale meno quote fisse ({f:.2} € + IVA), diviso i kWh"));
+            out.evidence.push(crate::lang::trf!("senza il prezzo per kWh: totale meno quote fisse ({f:.2} € + IVA), diviso i kWh", "no price per kWh: total minus fixed charges ({f:.2} € + VAT), divided by the kWh"));
         }
     }
 }
@@ -386,16 +386,16 @@ fn patch_standard_encoding(doc: &mut pdf_extract::Document) -> usize {
 }
 
 fn extract_text(bytes: &[u8]) -> Result<String, String> {
-    let mut doc = pdf_extract::Document::load_mem(bytes).map_err(|e| format!("Il PDF non si apre: {e}"))?;
+    let mut doc = pdf_extract::Document::load_mem(bytes).map_err(|e| crate::lang::trf!("Il PDF non si apre: {e}", "The PDF does not open: {e}"))?;
     if doc.is_encrypted() {
         // la decifratura con password vuota la fa pdf-extract da solo
-        return pdf_extract::extract_text_from_mem(bytes).map_err(|e| format!("Il PDF non si legge: {e}"));
+        return pdf_extract::extract_text_from_mem(bytes).map_err(|e| crate::lang::trf!("Il PDF non si legge: {e}", "The PDF cannot be read: {e}"));
     }
     patch_standard_encoding(&mut doc);
     let mut s = String::new();
     {
         let mut out = pdf_extract::PlainTextOutput::new(&mut s);
-        pdf_extract::output_doc(&doc, &mut out).map_err(|e| format!("Il PDF non si legge: {e}"))?;
+        pdf_extract::output_doc(&doc, &mut out).map_err(|e| crate::lang::trf!("Il PDF non si legge: {e}", "The PDF cannot be read: {e}"))?;
     }
     Ok(s)
 }
@@ -407,20 +407,21 @@ fn with_source(mut p: BillParse, source: &str) -> BillParse {
 
 /// PDF: prima il testo vero; se manca (scansione) o non basta, l'OCR di Windows sulle pagine.
 pub fn parse_bill_pdf(bytes: &[u8]) -> Result<BillParse, String> {
-    let text = std::panic::catch_unwind(|| extract_text(bytes)).unwrap_or_else(|_| Err("formato del PDF non gestito".into()));
+    let text = std::panic::catch_unwind(|| extract_text(bytes)).unwrap_or_else(|_| Err(crate::lang::tr("formato del PDF non gestito", "unsupported PDF format").into()));
     let from_text = text.as_ref().ok().map(|t| with_source(parse_bill_text(t), "PDF"));
     if let Some(p) = &from_text {
         if p.total_eur.is_some() && p.kwh.is_some() && p.energy_price.is_some() {
             return Ok(p.clone());
         }
     }
-    let from_ocr = crate::ocr::pdf_text(bytes).map(|t| with_source(parse_bill_text(&t), "PDF scansionato (letto con l'OCR)"));
+    let from_ocr = crate::ocr::pdf_text(bytes).map(|t| with_source(parse_bill_text(&t), crate::lang::tr("PDF scansionato (letto con l'OCR)", "scanned PDF (read with OCR)")));
     match (from_text, from_ocr) {
         (Some(a), Ok(b)) => Ok(if b.score() > a.score() { b } else { a }),
         (Some(a), Err(_)) => Ok(a),
         (None, Ok(b)) => Ok(b),
-        (None, Err(e)) => Err(format!(
+        (None, Err(e)) => Err(crate::lang::trf!(
             "Questo PDF non riesco a leggerlo ({}; OCR: {e}). Inserisci il prezzo a mano.",
+            "I cannot read this PDF ({}; OCR: {e}). Type the price by hand.",
             text.err().unwrap_or_default()
         )),
     }
@@ -436,7 +437,7 @@ fn from_invoice(d: crate::invoice::InvoiceData) -> BillParse {
         vat_pct: d.vat_pct,
         evidence: d.evidence,
         text_found: true,
-        source: "fattura elettronica (XML)".into(),
+        source: crate::lang::tr("fattura elettronica (XML)", "electronic invoice (XML)").into(),
         ..Default::default()
     };
     if let Some(e) = p.energy_price {
@@ -462,7 +463,7 @@ pub fn parse_bill_file(bytes: &[u8]) -> Result<BillParse, String> {
         return match crate::invoice::read(bytes)? {
             crate::invoice::Invoice::Pdf(pdf) => {
                 let mut p = parse_bill_pdf(&pdf)?;
-                p.source = format!("{}, allegato alla fattura elettronica", p.source);
+                p.source = crate::lang::trf!("{}, allegato alla fattura elettronica", "{}, attached to the electronic invoice", p.source);
                 Ok(p)
             }
             crate::invoice::Invoice::Lines(d) => Ok(from_invoice(d)),
@@ -477,17 +478,17 @@ pub fn parse_bill_file(bytes: &[u8]) -> Result<BillParse, String> {
         || (is(b"RIFF") && bytes.len() > 12 && &bytes[8..12] == b"WEBP");
     if image {
         let text = crate::ocr::image_text(bytes)?;
-        let p = with_source(parse_bill_text(&text), "foto (letta con l'OCR)");
+        let p = with_source(parse_bill_text(&text), crate::lang::tr("foto (letta con l'OCR)", "photo (read with OCR)"));
         // una foto può avere solo una parte dei numeri (es. la pagina con accise e IVA):
         // l'interfaccia unisce più foto
         let any = p.total_eur.is_some() || p.kwh.is_some() || p.energy_price.is_some() || p.consumption_eur.is_some()
             || p.excise.is_some() || p.vat_pct.is_some();
         if !any {
-            return Err("Nella foto non trovo i numeri della bolletta: prova con una foto più nitida e dritta, o inseriscili a mano.".into());
+            return Err(crate::lang::tr("Nella foto non trovo i numeri della bolletta: prova con una foto più nitida e dritta, o inseriscili a mano.", "I cannot find the bill figures in the photo: try a sharper, straight one, or type them by hand.").into());
         }
         return Ok(p);
     }
-    Err("Formato non riconosciuto: carica il PDF della bolletta, una foto o la fattura elettronica (XML o P7M).".into())
+    Err(crate::lang::tr("Formato non riconosciuto: carica il PDF della bolletta, una foto o la fattura elettronica (XML o P7M).", "Unknown format: load the PDF of the bill, a photo or the electronic invoice (XML or P7M).").into())
 }
 
 #[cfg(test)]

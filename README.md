@@ -47,7 +47,7 @@
   <img src="docs/img/memory.gif" alt="Clicking Memory opens the list of programs using it; the red cross asks Close?, and Force close? if the program stays open (example figures)" width="432">
 </p>
 
-> **Status:** young. The interface is **in Italian only** for now, and bill reading is made for **Italian electricity bills**. The programs are not code-signed yet, so Windows SmartScreen may warn on first run (see Quick start). The pictures on this page use example figures.
+> **Status:** young. The interface is in **Italian and English**; bill reading is made for **Italian electricity bills**. The programs are not code-signed yet, so Windows SmartScreen may warn on first run (see Quick start). The pictures on this page use example figures.
 
 ## Principles
 
@@ -64,7 +64,7 @@
 3. The widget appears at the bottom right. The icon in the notification area opens the settings.
 4. In *Impostazioni* (settings), load your bill (PDF, photo, or Italian electronic invoice XML/P7M) or type the price by hand.
 
-Updates arrive on their own: the widget closes, updates and starts again.
+Updates arrive on their own: the widget closes, updates and starts again. You can check by hand in the settings, under *Updates*.
 
 ### On Linux
 
@@ -72,7 +72,7 @@ Updates arrive on their own: the widget closes, updates and starts again.
 2. To read scanned or photographed bills: `sudo apt install tesseract-ocr tesseract-ocr-ita poppler-utils`.
 3. For real processor watts the RAPL sensor must be readable: instructions in [`linux/99-wattglass-rapl.rules`](linux/99-wattglass-rapl.rules). Without it the processor is estimated.
 
-The AppImage is built on Ubuntu 22.04. The widget has been tried on Linux Mint, compiled on that machine; the AppImage itself has not been tried yet.
+The AppImage is built on Ubuntu 22.04 and updates itself; a copy you compile yourself only tells you that a new version is out. The widget has been tried on Linux Mint, compiled on that machine; the AppImage has not been tried there yet.
 
 ## What it shows
 
@@ -113,11 +113,12 @@ Without accessories the typical error is 20–30%. For a measured number you nee
 
 | Done | Next |
 |---|---|
-| ✅ Windows and Linux | 🔜 English interface |
+| ✅ Windows and Linux | 🔜 More languages |
 | ✅ Price taken from the bill | 🔜 Code signing, so Windows stops warning |
 | ✅ Memory and CPU lists, closing programs | 🔜 Trying the AppImage on Linux Mint |
 | ✅ Projection, budget, CSV export |  |
 | ✅ Automatic updates |  |
+| ✅ Italian and English interface |  |
 
 ## System requirements
 

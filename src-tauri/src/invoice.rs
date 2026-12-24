@@ -39,11 +39,11 @@ pub fn read(bytes: &[u8]) -> Result<Invoice, String> {
     let xml_bytes = if looks_like_xml(bytes) {
         bytes.to_vec()
     } else {
-        unwrap_p7m(bytes).ok_or("Il file firmato (.p7m) non contiene una fattura elettronica.")?
+        unwrap_p7m(bytes).ok_or(crate::lang::tr("Il file firmato (.p7m) non contiene una fattura elettronica.", "The signed file (.p7m) does not contain an electronic invoice."))?
     };
     let xml = String::from_utf8_lossy(&xml_bytes).to_string();
     if !xml.contains("FatturaElettronica") {
-        return Err("Questo XML non è una fattura elettronica.".into());
+        return Err(crate::lang::tr("Questo XML non è una fattura elettronica.", "This XML is not an electronic invoice.").into());
     }
     if let Some(pdf) = attached_pdf(&xml) {
         return Ok(Invoice::Pdf(pdf));
@@ -229,8 +229,9 @@ fn lines(xml: &str) -> InvoiceData {
             }
         }
         out.vat_pct = counts.iter().max_by_key(|e| e.1).map(|e| e.0 as f64 / 100.0);
-        out.evidence.push(format!(
+        out.evidence.push(crate::lang::trf!(
             "fattura elettronica: {} righe in kWh, {:.0} kWh, {:.2} € senza imposte",
+            "electronic invoice: {} lines in kWh, {:.0} kWh, {:.2} € before taxes",
             kwh_lines.len(),
             kwh,
             energy
@@ -240,7 +241,7 @@ fn lines(xml: &str) -> InvoiceData {
         out.evidence.push(format!("ImportoTotaleDocumento {t:.2} €"));
     }
     if out.tv_fee_eur > 0.0 {
-        out.evidence.push(format!("canone TV tolto dal totale: {:.2} €", out.tv_fee_eur));
+        out.evidence.push(crate::lang::trf!("canone TV tolto dal totale: {:.2} €", "TV licence fee removed from the total: {:.2} €", out.tv_fee_eur));
     }
     // periodo: spesso è scritto nella descrizione delle righe ("dal 01/09/2026 al 30/09/2026")
     let re = Regex::new(r"(?i)dal\s+(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})\s+al\s+(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})").unwrap();
