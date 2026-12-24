@@ -264,13 +264,29 @@ $("m-mem").addEventListener("click", () => toggleFan(fan.hidden));
 fan.addEventListener("click", () => toggleFan(false));
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !fan.hidden) toggleFan(false); });
 
+// --- avvisi sugli aggiornamenti: per 15 secondi prendono la riga del costo, senza animazioni
+const NOTICE_MS = 15000;
+let notice = "";
+async function showNotice() {
+  const n = await invoke("update_notice");
+  if (!n) return;
+  notice = n.kind === "updated" ? `Aggiornato alla ${n.version}` : `Aggiornamenti fermi da ${n.days} giorni: vedi Impostazioni`;
+  $("rate").textContent = notice;
+  $("rate").classList.add("notice");
+  setTimeout(() => {
+    notice = "";
+    $("rate").classList.remove("notice");
+    invoke("get_snapshot").then(render);
+  }, NOTICE_MS);
+}
+
 function render(s) {
   setWatts(s.total_w);
   renderPerf(s);
 
   const band = s.band ? `<span class="band">${s.band}</span>` : "";
   const src = s.band ? "" : s.price_from_bill ? " · da bolletta" : "";
-  $("rate").innerHTML = `≈ ${eur(s.cost_per_hour)} l'ora · ${f2.format(s.price_now)} €/kWh${src}${band}`;
+  if (!notice) $("rate").innerHTML = `≈ ${eur(s.cost_per_hour)} l'ora · ${f2.format(s.price_now)} €/kWh${src}${band}`;
 
   $("today-kwh").textContent = kwh(s.today_kwh);
   $("today-eur").textContent = eur(s.today_eur);
@@ -329,6 +345,7 @@ function render(s) {
     onTop = b.on_top;
     applyBackdrop();
   } catch (_) { /* resta il vetro scuro pieno */ }
+  await listen("update-notice", showNotice);
   await listen("backdrop", (e) => { backdrop = e.payload; applyBackdrop(); });
   await listen("widget-pos", (e) => { pos = e.payload; applyBackdrop(); });
   await listen("config", (e) => { onTop = !!e.payload.always_on_top; applyBackdrop(); });
@@ -336,6 +353,7 @@ function render(s) {
     spark = (await invoke("get_spark")) || [];
   } catch (_) { spark = []; }
   drawSpark();
+  await showNotice();
   const first = await invoke("get_snapshot");
   if (first && first.ts) render(first);
   await listen("sample", (e) => {

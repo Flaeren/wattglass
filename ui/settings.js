@@ -339,6 +339,35 @@ $("btn-export").addEventListener("click", async () => {
   }
 });
 
+// --- aggiornamenti
+function when(ms) {
+  const d = new Date(ms);
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const ago = Math.round((day(new Date()) - day(d)) / 86400000);
+  const date = ago === 0 ? "oggi" : ago === 1 ? "ieri" : "il " + d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" });
+  return `${date} alle ${d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+const UPDATE_TEXT = {
+  never: () => "",
+  checking: () => "Controllo in corso…",
+  up_to_date: (s) => `Hai l'ultima versione. Controllato ${when(s.at)}.`,
+  downloading: (s) => `Scarico la ${s.outcome.version}, poi Wattglass si riavvia.`,
+  check_failed: (s) => `Controllo non riuscito ${when(s.at)}: GitHub non risponde.`,
+  bad_signature: (s) => `La ${s.outcome.version} scaricata non ha la firma giusta: non è stata installata.`,
+  install_failed: (s) => `Installazione della ${s.outcome.version} non riuscita. La trovi su wattglass.voidflare.app.`,
+};
+
+function renderUpdate(s) {
+  const kind = s.outcome.kind;
+  $("version").textContent = `Wattglass ${s.current}`;
+  $("update-result").textContent = UPDATE_TEXT[kind](s);
+  $("update-result").style.color = /failed|bad_/.test(kind) ? "#ff6961" : "";
+  $("btn-update").disabled = kind === "checking" || kind === "downloading";
+}
+
+$("btn-update").addEventListener("click", () => invoke("check_updates"));
+
 // --- salvataggio automatico
 for (const id of ["budget", "price", "f1", "f2", "f3", "shelly-host", "cpu-idle", "cpu-max", "gpu-fallback", "base-w", "psu"]) {
   $(id).addEventListener("input", () => save());
@@ -361,6 +390,8 @@ for (const id of ["bands", "shelly-mon", "cpu-auto", "on-top", "autostart"]) {
   renderMonitors(snap.monitors || []);
   await renderHistory();
   await listen("sample", (e) => renderMonitors(e.payload.monitors || []));
+  await listen("update-status", (e) => renderUpdate(e.payload));
+  renderUpdate(await invoke("update_status"));
   setInterval(renderHistory, 60000);
   invoke("show_window");
 })();

@@ -61,6 +61,23 @@ const WIDGET_RADIUS: f64 = 26.0;
 // ---------------------------------------------------------------- comandi
 
 #[tauri::command]
+fn update_status(u: State<'_, updater::Updates>) -> updater::Status {
+    u.status()
+}
+
+/// «Controlla aggiornamenti»: l'esito arriva alle finestre con l'evento «update-status».
+#[tauri::command]
+async fn check_updates(app: AppHandle, s: S<'_>) -> Result<(), ()> {
+    updater::check_now(app, s.inner().clone()).await;
+    Ok(())
+}
+
+#[tauri::command]
+fn update_notice(u: State<'_, updater::Updates>) -> Option<updater::Notice> {
+    u.take_notice()
+}
+
+#[tauri::command]
 fn get_snapshot(s: S) -> Snapshot {
     s.live.lock().unwrap().clone()
 }
@@ -385,6 +402,8 @@ fn main() {
     if platform::already_running() {
         return;
     }
+    // prima di tutto: guarda se c'era già una configurazione, cioè se questa è una versione aggiornata
+    let updates = updater::Updates::load();
     let mut cfg = Config::load();
     cfg.sanitize();
     let shared = Arc::new(Shared::new(cfg));
@@ -402,7 +421,11 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared.clone())
+        .manage(updates)
         .invoke_handler(tauri::generate_handler![
+            update_status,
+            check_updates,
+            update_notice,
             get_snapshot,
             get_backdrop,
             get_spark,

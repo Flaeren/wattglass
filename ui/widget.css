@@ -219,3 +219,6 @@ button.meter:focus-visible { outline: 2px solid var(--mem); outline-offset: 3px;
 .fan li.armed .f-count, .fan li.armed .f-size { display: none; }
 .fan li.armed .f-x { top: 8px; height: 24px; border-radius: 12px; padding: 0 9px; }
 @media (prefers-reduced-motion: reduce) { .fan li { animation: none; } }
+
+/* avviso sugli aggiornamenti al posto del costo orario: stesso posto, solo un colore diverso */
+.rate.notice { color: #9be3ff; white-space: nowrap; font-size: 12.5px; line-height: 17px; }

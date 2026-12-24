@@ -64,7 +64,7 @@
 3. The widget appears at the bottom right. The icon in the notification area opens the settings.
 4. In *Impostazioni* (settings), load your bill (PDF, photo, or Italian electronic invoice XML/P7M) or type the price by hand.
 
-Updates arrive on their own: the widget closes, updates and starts again.
+Updates arrive on their own: the widget closes, updates, starts again and says so for a few seconds. The settings show the installed version, how the last check went and a button to check now.
 
 ### On Linux
 

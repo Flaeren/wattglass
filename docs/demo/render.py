@@ -52,7 +52,7 @@ def main():
     backdrop = dict(url=data_url(blurred), x=-PAD * SCALE, y=-PAD * SCALE, w=cw, h=ch)
     mock = f"""
       const data = {json.dumps(dict(get_backdrop=dict(backdrop=backdrop, x=0, y=0, on_top=False), get_spark=SPARK, get_snapshot=SNAP, memory_breakdown=MEM))};
-      window.__TAURI__ = {{ core: {{ invoke: async (c) => c === 'close_program' ? 'running' : data[c] }}, event: {{ listen: async () => () => {{}} }} }};
+      window.__TAURI__ = {{ core: {{ invoke: async (c) => c === 'close_program' ? 'running' : data[c] ?? null }}, event: {{ listen: async () => () => {{}} }} }};
     """
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge")  # lo stesso motore di WebView2
