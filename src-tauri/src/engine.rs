@@ -94,6 +94,7 @@ pub struct Shared {
     pub widget_center: Arc<Mutex<(i32, i32)>>,
     pub backdrop: Arc<Mutex<Option<crate::backdrop::Backdrop>>>,
     pub update: Mutex<crate::updater::Status>,
+    pub update_memory: Mutex<crate::updater::Memory>,
 }
 
 impl Shared {
@@ -112,6 +113,7 @@ impl Shared {
             widget_center: Arc::new(Mutex::new((0, 0))),
             backdrop: Arc::new(Mutex::new(None)),
             update: Mutex::new(Default::default()),
+            update_memory: Mutex::new(crate::updater::Memory::load()),
         }
     }
 }

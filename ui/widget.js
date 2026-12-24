@@ -294,13 +294,35 @@ for (const k of Object.keys(FAN)) {
 fan.addEventListener("click", () => toggleFan(null));
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !fan.hidden) toggleFan(null); });
 
+// --- avvisi: per 15 secondi prendono la riga del costo orario
+const NOTICE_MS = 15000;
+let noticeOn = false;
+async function showNotice() {
+  const n = await invoke("update_notice");
+  if (!n) return;
+  noticeOn = true;
+  const rate = $("rate");
+  rate.textContent = n.kind === "updated"
+    ? L(`Aggiornato alla ${n.version}`, `Updated to ${n.version}`)
+    : L(`Aggiornamenti fermi da ${n.days} giorni`, `Updates stuck for ${n.days} days`);
+  rate.title = n.kind === "stale" ? L("Vedi Impostazioni", "See Settings") : "";
+  rate.classList.add("notice");
+  setTimeout(async () => {
+    noticeOn = false;
+    rate.title = "";
+    rate.classList.remove("notice");
+    const s = await invoke("get_snapshot");
+    if (s && s.ts) render(s);
+  }, NOTICE_MS);
+}
+
 function render(s) {
   setWatts(s.total_w);
   renderPerf(s);
 
   const band = s.band ? `<span class="band">${s.band}</span>` : "";
   const src = s.band ? "" : s.price_from_bill ? L(" · da bolletta", " · from bill") : "";
-  $("rate").innerHTML = `≈ ${eur(s.cost_per_hour)} ${L("l'ora", "an hour")} · ${f2.format(s.price_now)} €/kWh${src}${band}`;
+  if (!noticeOn) $("rate").innerHTML = `≈ ${eur(s.cost_per_hour)} ${L("l'ora", "an hour")} · ${f2.format(s.price_now)} €/kWh${src}${band}`;
 
   $("today-kwh").textContent = kwh(s.today_kwh);
   $("today-eur").textContent = eur(s.today_eur);
@@ -369,6 +391,8 @@ $("update").addEventListener("click", () => invoke("open_releases"));
 (async () => {
   applyLang(await invoke("get_lang"));
   await listen("update-status", (e) => renderUpdate(e.payload));
+  await listen("update-notice", showNotice);
+  await showNotice();
   renderUpdate(await invoke("get_update_status"));
   try {
     const b = await invoke("get_backdrop");

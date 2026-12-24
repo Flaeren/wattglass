@@ -4,6 +4,13 @@ All notable changes to Wattglass are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-24
+
+### Added
+
+- After an update the widget says which version it moved to, for a few seconds, in place of the hourly cost.
+- If checking or installing has been failing for seven days or more, the widget says so once after start and points to the settings.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added
