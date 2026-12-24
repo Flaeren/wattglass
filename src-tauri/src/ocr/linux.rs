@@ -27,7 +27,7 @@ impl TempDir {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let p = std::env::temp_dir().join(format!("wattglass-ocr-{}-{nanos}", std::process::id()));
-        std::fs::create_dir_all(&p).map_err(|e| format!("Cartella temporanea non creata: {e}"))?;
+        std::fs::create_dir_all(&p).map_err(|e| crate::lang::trf!("Cartella temporanea non creata: {e}", "Temporary folder not created: {e}"))?;
         Ok(Self(p))
     }
 }
@@ -40,9 +40,9 @@ impl Drop for TempDir {
 
 fn missing(tool: &str, e: &std::io::Error) -> String {
     if e.kind() == std::io::ErrorKind::NotFound {
-        format!("Manca «{tool}»: installalo con «{INSTALL_HINT}».")
+        crate::lang::trf!("Manca «{tool}»: installalo con «{}».", "“{tool}” is missing: install it with “{}”.", INSTALL_HINT)
     } else {
-        format!("{tool} non si avvia: {e}")
+        crate::lang::trf!("{tool} non si avvia: {e}", "{tool} does not start: {e}")
     }
 }
 
@@ -86,9 +86,9 @@ fn recognize(png: &Path) -> Result<String, String> {
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         if err.contains("ita") && (err.contains("Failed loading language") || err.contains("Could not initialize")) {
-            return Err(format!("Tesseract non ha la lingua italiana: installala con «{INSTALL_HINT}»."));
+            return Err(crate::lang::trf!("Tesseract non ha la lingua italiana: installala con «{}».", "Tesseract lacks the Italian language: install it with “{}”.", INSTALL_HINT));
         }
-        return Err(format!("Tesseract ha dato errore: {}", err.lines().next().unwrap_or("sconosciuto")));
+        return Err(crate::lang::trf!("Tesseract ha dato errore: {}", "Tesseract failed: {}", err.lines().next().unwrap_or("?")));
     }
     Ok(tsv_lines(&String::from_utf8_lossy(&out.stdout)))
 }
@@ -106,7 +106,7 @@ pub fn pdf_text(bytes: &[u8]) -> Result<String, String> {
         .output()
         .map_err(|e| missing("pdftoppm", &e))?;
     if !st.status.success() {
-        return Err("Il PDF non si apre.".into());
+        return Err(crate::lang::tr("Il PDF non si apre.", "The PDF does not open.").into());
     }
     let mut pages: Vec<PathBuf> = std::fs::read_dir(&dir.0)
         .map_err(|e| e.to_string())?
@@ -126,7 +126,7 @@ pub fn pdf_text(bytes: &[u8]) -> Result<String, String> {
 /// Testo di una foto o di un'immagine (JPEG, PNG, BMP, WEBP): la si raddrizza con l'EXIF,
 /// la si riduce se è enorme e la si passa a Tesseract.
 pub fn image_text(bytes: &[u8]) -> Result<String, String> {
-    let open_err = || "Questa immagine non si apre: prova con una foto JPEG o PNG.".to_string();
+    let open_err = || crate::lang::tr("Questa immagine non si apre: prova con una foto JPEG o PNG.", "This picture does not open: try a JPEG or PNG photo.").to_string();
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|_| open_err())?;
     let mut decoder = reader.into_decoder().map_err(|_| open_err())?;
     let orientation = decoder.orientation().ok();
@@ -139,7 +139,7 @@ pub fn image_text(bytes: &[u8]) -> Result<String, String> {
     }
     let dir = TempDir::new()?;
     let png = dir.0.join("in.png");
-    img.save(&png).map_err(|e| format!("Immagine non preparata: {e}"))?;
+    img.save(&png).map_err(|e| crate::lang::trf!("Immagine non preparata: {e}", "Picture not prepared: {e}"))?;
     recognize(&png)
 }
 

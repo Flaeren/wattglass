@@ -44,7 +44,7 @@ fn engine() -> Result<OcrEngine, String> {
         return OcrEngine::TryCreateFromLanguage(&it).map_err(err);
     }
     OcrEngine::TryCreateFromUserProfileLanguages()
-        .map_err(|_| "In Windows non c'è il riconoscimento del testo per l'italiano.".to_string())
+        .map_err(|_| crate::lang::tr("In Windows non c'è il riconoscimento del testo per l'italiano.", "Windows has no Italian text recognition installed (needed for Italian bills).").to_string())
 }
 
 fn recognize(engine: &OcrEngine, bmp: &SoftwareBitmap) -> windows::core::Result<String> {
@@ -98,7 +98,7 @@ pub fn image_text(bytes: &[u8]) -> Result<String, String> {
     let decoder = BitmapDecoder::CreateAsync(&stream)
         .map_err(err)?
         .join()
-        .map_err(|_| "Questa immagine non si apre: prova con una foto JPEG o PNG.".to_string())?;
+        .map_err(|_| crate::lang::tr("Questa immagine non si apre: prova con una foto JPEG o PNG.", "This picture does not open: try a JPEG or PNG photo.").to_string())?;
     let (w, h) = (decoder.PixelWidth().map_err(err)?, decoder.PixelHeight().map_err(err)?);
     // Sempre con la trasformazione: raddrizza le foto del telefono (orientamento EXIF)
     // e riduce quelle troppo grandi per l'OCR.

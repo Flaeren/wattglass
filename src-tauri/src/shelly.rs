@@ -35,15 +35,15 @@ fn normalize_host(host: &str) -> String {
 fn friendly(e: ureq::Error) -> String {
     let s = e.to_string().to_lowercase();
     if s.contains("timeout") || s.contains("timed out") {
-        "non risponde".into()
+        crate::lang::tr("non risponde", "does not answer").into()
     } else if s.contains("refused") || s.contains("rifiutat") {
-        "rifiuta la connessione".into()
+        crate::lang::tr("rifiuta la connessione", "refuses the connection").into()
     } else if s.contains("dns") || s.contains("resolve") || s.contains("host") {
-        "indirizzo non trovato".into()
+        crate::lang::tr("indirizzo non trovato", "address not found").into()
     } else if s.contains("status") {
-        "risposta inattesa (non è una presa Shelly?)".into()
+        crate::lang::tr("risposta inattesa (non è una presa Shelly?)", "unexpected answer (is it a Shelly plug?)").into()
     } else {
-        "non raggiungibile".into()
+        crate::lang::tr("non raggiungibile", "unreachable").into()
     }
 }
 
@@ -56,20 +56,20 @@ fn fetch(host: &str, f: Flavor) -> Result<f64, String> {
         .build()
         .call()
         .map_err(friendly)?;
-    let body = resp.body_mut().read_to_string().map_err(|_| "risposta illeggibile".to_string())?;
+    let body = resp.body_mut().read_to_string().map_err(|_| crate::lang::tr("risposta illeggibile", "unreadable answer").to_string())?;
     let v: serde_json::Value =
-        serde_json::from_str(&body).map_err(|_| "risposta inattesa (non è una presa Shelly?)".to_string())?;
+        serde_json::from_str(&body).map_err(|_| crate::lang::tr("risposta inattesa (non è una presa Shelly?)", "unexpected answer (is it a Shelly plug?)").to_string())?;
     v.get(field)
         .and_then(|x| x.as_f64())
         .filter(|w| w.is_finite() && *w >= 0.0 && *w < 10_000.0)
-        .ok_or_else(|| "non riporta i watt".to_string())
+        .ok_or_else(|| crate::lang::tr("non riporta i watt", "does not report watts").to_string())
 }
 
 /// Prova i tre tipi di presa e restituisce i watt del primo che risponde.
 pub fn probe(host: &str) -> Result<(f64, &'static str), String> {
     let host = normalize_host(host);
     if host.is_empty() {
-        return Err("Indirizzo della presa vuoto.".into());
+        return Err(crate::lang::tr("Indirizzo della presa vuoto.", "The plug address is empty.").into());
     }
     let mut last = String::new();
     for f in [Flavor::Switch, Flavor::Pm1, Flavor::Gen1] {
@@ -84,7 +84,7 @@ pub fn probe(host: &str) -> Result<(f64, &'static str), String> {
             Err(e) => last = e,
         }
     }
-    Err(format!("La presa: {last}."))
+    Err(crate::lang::trf!("La presa: {last}.", "The plug: {last}."))
 }
 
 #[derive(Clone, Default)]
@@ -131,7 +131,7 @@ pub fn spawn_poller(host_and_enabled: Arc<Mutex<(String, bool)>>, out: Arc<Mutex
                     Ok(w) => *o = Reading { watts: Some(w), at: Some(Instant::now()), error: None },
                     Err(e) => {
                         flavor = None;
-                        o.error = Some(if e.is_empty() { "nessuna risposta".into() } else { e });
+                        o.error = Some(if e.is_empty() { crate::lang::tr("nessuna risposta", "no answer").into() } else { e });
                     }
                 }
             }

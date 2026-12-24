@@ -109,7 +109,7 @@ pub fn cpu_name() -> String {
         .open_subkey("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0")
         .and_then(|k| k.get_value::<String, _>("ProcessorNameString"))
         .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "CPU sconosciuta".into())
+        .unwrap_or_else(|_| crate::lang::tr("CPU sconosciuta", "Unknown CPU").into())
 }
 
 // ---------------------------------------------------------------- GPU

@@ -7,6 +7,7 @@ mod config;
 mod engine;
 mod history;
 mod invoice;
+mod lang;
 mod memory;
 mod ocr;
 mod platform;
@@ -96,6 +97,28 @@ fn get_config(s: S) -> Config {
     s.cfg.lock().unwrap().clone()
 }
 
+/// "it" o "en": la lingua in uso adesso.
+#[tauri::command]
+fn get_lang() -> &'static str {
+    lang::code()
+}
+
+#[tauri::command]
+fn get_update_status(s: S) -> updater::Status {
+    s.update.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn check_updates(app: AppHandle, s: S) {
+    updater::check_now(app, s.inner().clone());
+}
+
+/// La pagina delle release nel browser, per le copie che non si aggiornano da sole.
+#[tauri::command]
+fn open_releases() -> Result<(), String> {
+    platform::open_url(updater::RELEASES)
+}
+
 #[tauri::command]
 fn get_hw(s: S) -> HwInfo {
     s.hw.lock().unwrap().clone()
@@ -111,7 +134,8 @@ fn get_days(s: S, n: usize) -> Vec<(String, history::DayRecord)> {
 #[tauri::command]
 fn export_history(s: S, path: String) -> Result<(String, usize), String> {
     let path = if path.trim().is_empty() {
-        let name = format!("wattglass-storico-{}.csv", chrono::Local::now().format("%Y-%m-%d"));
+        let day = chrono::Local::now().format("%Y-%m-%d");
+        let name = lang::trf!("wattglass-storico-{}.csv", "wattglass-history-{}.csv", day);
         platform::downloads_dir()?.join(name).to_string_lossy().into_owned()
     } else {
         path
@@ -137,6 +161,8 @@ fn save_config(app: AppHandle, s: S, mut cfg: Config) -> Result<Config, String> 
     *s.shelly_cfg.lock().unwrap() = (cfg.shelly_host.clone(), cfg.precise_enabled);
     cfg.save();
     *s.cfg.lock().unwrap() = cfg.clone();
+    lang::set(&cfg.language);
+    apply_language(&app);
     let _ = app.emit("config", &cfg);
     Ok(cfg)
 }
@@ -146,10 +172,10 @@ fn save_config(app: AppHandle, s: S, mut cfg: Config) -> Result<Config, String> 
 async fn parse_bill(request: Request<'_>) -> Result<tariff::BillParse, String> {
     let bytes = match request.body() {
         InvokeBody::Raw(b) => b.clone(),
-        _ => return Err("File non ricevuto.".into()),
+        _ => return Err(crate::lang::tr("File non ricevuto.", "File not received.").into()),
     };
     if bytes.len() > 30 * 1024 * 1024 {
-        return Err("File troppo grande (oltre 30 MB).".into());
+        return Err(crate::lang::tr("File troppo grande (oltre 30 MB).", "File too large (over 30 MB).").into());
     }
     tauri::async_runtime::spawn_blocking(move || tariff::parse_bill_file(&bytes))
         .await
@@ -171,7 +197,7 @@ fn apply_bill(
     period: Option<String>,
 ) -> Result<Config, String> {
     if !(total_eur > 0.0 && kwh > 0.0) {
-        return Err("Servono importo e kWh maggiori di zero.".into());
+        return Err(crate::lang::tr("Servono importo e kWh maggiori di zero.", "Amount and kWh must be greater than zero.").into());
     }
     let energy = energy_price.filter(|v| *v > 0.0);
     let excise = excise.filter(|v| *v >= 0.0).unwrap_or(0.0);
@@ -181,7 +207,7 @@ fn apply_bill(
         None => total_eur / kwh,
     };
     if !(0.03..3.0).contains(&price) {
-        return Err(format!("Il prezzo risultante ({price:.3} €/kWh) non è plausibile: controlla i numeri."));
+        return Err(lang::trf!("Il prezzo risultante ({price:.3} €/kWh) non è plausibile: controlla i numeri.", "The resulting price ({price:.3} €/kWh) is not plausible: check the figures."));
     }
     let mut cfg = s.cfg.lock().unwrap().clone();
     cfg.tariff.price = (price * 10000.0).round() / 10000.0;
@@ -351,6 +377,29 @@ fn build_widget(app: &AppHandle, shared: &Arc<Shared>) -> tauri::Result<()> {
     Ok(())
 }
 
+fn settings_title() -> &'static str {
+    lang::tr("Wattglass – Impostazioni", "Wattglass – Settings")
+}
+
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let toggle = MenuItem::with_id(app, "toggle", lang::tr("Mostra / nascondi widget", "Show / hide widget"), true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", lang::tr("Impostazioni…", "Settings…"), true, None::<&str>)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let quit = MenuItem::with_id(app, "quit", lang::tr("Esci", "Quit"), true, None::<&str>)?;
+    Menu::with_items(app, &[&toggle, &settings, &sep, &quit])
+}
+
+/// Dopo un cambio di lingua: menu dell'icona e titolo delle impostazioni (i testi delle finestre
+/// li cambiano le finestre stesse).
+fn apply_language(app: &AppHandle) {
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id("tray"), tray_menu(app)) {
+        let _ = tray.set_menu(Some(menu));
+    }
+    if let Some(w) = app.get_webview_window("settings") {
+        let _ = w.set_title(settings_title());
+    }
+}
+
 fn show_settings(app: &AppHandle) {
     // Più clic ravvicinati arrivano da thread diversi: senza il blocco passano tutti il
     // controllo «esiste già?» prima che la prima finestra sia registrata (riprodotto il
@@ -364,7 +413,7 @@ fn show_settings(app: &AppHandle) {
         return;
     }
     if let Ok(w) = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
-        .title("Wattglass – Impostazioni")
+        .title(settings_title())
         .inner_size(560.0, 720.0)
         .min_inner_size(480.0, 520.0)
         .decorations(false)
@@ -394,6 +443,7 @@ fn main() {
     }
     let mut cfg = Config::load();
     cfg.sanitize();
+    lang::set(&cfg.language);
     let shared = Arc::new(Shared::new(cfg));
 
     sensors::spawn_monitor_watcher(shared.monitors.clone());
@@ -418,6 +468,10 @@ fn main() {
             close_program,
             get_config,
             get_hw,
+            get_lang,
+            get_update_status,
+            check_updates,
+            open_releases,
             get_days,
             export_history,
             save_config,
@@ -438,11 +492,7 @@ fn main() {
             updater::spawn(handle.clone(), shared.clone());
             engine::spawn(handle.clone(), shared);
 
-            let toggle = MenuItem::with_id(app, "toggle", "Mostra / nascondi widget", true, None::<&str>)?;
-            let settings = MenuItem::with_id(app, "settings", "Impostazioni…", true, None::<&str>)?;
-            let sep = PredefinedMenuItem::separator(app)?;
-            let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&toggle, &settings, &sep, &quit])?;
+            let menu = tray_menu(app.handle())?;
             let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
             TrayIconBuilder::with_id("tray")
                 .icon(icon)

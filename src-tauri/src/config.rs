@@ -66,6 +66,8 @@ pub struct Config {
     pub widget_y: Option<i32>,
     pub always_on_top: bool,
     pub autostart: bool,
+    /// "auto" (lingua del sistema), "it" o "en".
+    pub language: String,
 }
 
 impl Default for Config {
@@ -88,6 +90,7 @@ impl Default for Config {
             widget_y: None,
             always_on_top: false,
             autostart: false,
+            language: "auto".into(),
         }
     }
 }
@@ -131,5 +134,8 @@ impl Config {
         }
         self.month_budget_eur = self.month_budget_eur.filter(|b| b.is_finite() && *b > 0.0).map(|b| b.min(100_000.0));
         self.shelly_host = self.shelly_host.trim().to_string();
+        if !matches!(self.language.as_str(), "it" | "en") {
+            self.language = "auto".into();
+        }
     }
 }

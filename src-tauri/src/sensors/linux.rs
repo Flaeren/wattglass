@@ -187,7 +187,7 @@ pub fn cpu_name() -> String {
                 .map(|s| s.split_whitespace().collect::<Vec<_>>().join(" "))
         })
         .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "CPU sconosciuta".into())
+        .unwrap_or_else(|| crate::lang::tr("CPU sconosciuta", "Unknown CPU").into())
 }
 
 // ---------------------------------------------------------------- Memoria

@@ -4,6 +4,19 @@ All notable changes to Wattglass are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+### Added
+
+- English interface, next to Italian. Wattglass follows the language of the system; you can fix it in the settings. Bill reading is still made for Italian bills.
+- *Updates* in the settings: the version you are running, the result of the last check and a *Check now* button. A notice appears on the widget while a new version is being installed or is waiting.
+- The CSV export follows the language (`,` and decimal point in English).
+
+### Changed
+
+- On Linux only the AppImage updates itself. A copy compiled by hand is no longer overwritten: it tells you there is a new version and opens the download page.
+- The Windows installer speaks Italian and English.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

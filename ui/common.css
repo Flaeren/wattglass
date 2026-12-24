@@ -149,3 +149,6 @@ html, body {
 .pill.precise .dot { background: var(--gpu); }
 .pill.offline { color: var(--warn); }
 .pill.offline .dot { background: var(--warn); }
+.pill.update { border: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--text); background: rgba(100, 210, 255, 0.28); cursor: pointer; }
+.pill.update:hover:not(:disabled) { background: rgba(100, 210, 255, 0.42); }
+.pill.update[hidden] { display: none; }

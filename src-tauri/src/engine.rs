@@ -93,6 +93,7 @@ pub struct Shared {
     pub widget_pos: Mutex<(i32, i32)>,
     pub widget_center: Arc<Mutex<(i32, i32)>>,
     pub backdrop: Arc<Mutex<Option<crate::backdrop::Backdrop>>>,
+    pub update: Mutex<crate::updater::Status>,
 }
 
 impl Shared {
@@ -110,6 +111,7 @@ impl Shared {
             widget_pos: Mutex::new((0, 0)),
             widget_center: Arc::new(Mutex::new((0, 0))),
             backdrop: Arc::new(Mutex::new(None)),
+            update: Mutex::new(Default::default()),
         }
     }
 }
@@ -272,7 +274,7 @@ pub fn spawn(app: AppHandle, shared: Arc<Shared>) {
                     }
                     _ => {
                         snap.mode = "precise_offline".into();
-                        snap.shelly_error = Some(r.error.unwrap_or_else(|| "in attesa della presa".into()));
+                        snap.shelly_error = Some(r.error.unwrap_or_else(|| crate::lang::tr("in attesa della presa", "waiting for the plug").into()));
                     }
                 }
             }
