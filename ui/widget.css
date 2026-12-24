@@ -222,3 +222,6 @@ button.meter:focus-visible { outline: 2px solid var(--pick); outline-offset: 3px
 .fan li.armed .f-count, .fan li.armed .f-size { display: none; }
 .fan li.armed .f-x { top: 8px; height: 24px; border-radius: 12px; padding: 0 9px; }
 @media (prefers-reduced-motion: reduce) { .fan li { animation: none; } }
+
+/* avviso al posto del costo orario: stesso posto, colore diverso */
+.rate.notice { color: #9be3ff; font-size: 12.5px; }

@@ -109,6 +109,11 @@ fn get_update_status(s: S) -> updater::Status {
 }
 
 #[tauri::command]
+fn update_notice(s: S) -> Option<updater::Notice> {
+    s.update_memory.lock().unwrap().take_notice()
+}
+
+#[tauri::command]
 fn check_updates(app: AppHandle, s: S) {
     updater::check_now(app, s.inner().clone());
 }
@@ -471,6 +476,7 @@ fn main() {
             get_lang,
             get_update_status,
             check_updates,
+            update_notice,
             open_releases,
             get_days,
             export_history,
